@@ -1,0 +1,15 @@
+<odoo>
+    <record id="group_sales" model="res.groups">
+        <field name="name">Ad Lead Sales User</field>
+    </record>
+    <record id="group_analyst" model="res.groups">
+        <field name="name">Ad Lead Marketing Analyst</field>
+    </record>
+    <record id="group_manager" model="res.groups">
+        <field name="name">Ad Lead Integration Manager</field>
+    </record>
+    <record id="group_admin" model="res.groups">
+        <field name="name">Ad Lead Integration Administrator</field>
+        <field name="implied_ids" eval="[Command.link(ref('group_manager'))]"/>
+    </record>
+</odoo>

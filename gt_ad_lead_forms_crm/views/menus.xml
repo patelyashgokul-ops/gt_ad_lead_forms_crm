@@ -1,0 +1,8 @@
+<odoo>
+    <menuitem id="menu_ad" name="Ad Lead Forms" parent="crm.crm_menu_root" sequence="44"/>
+    <menuitem id="menu_config" name="Configuration" parent="menu_ad" sequence="50"/>
+    <menuitem id="menu_connection" name="Meta Connections" parent="menu_config" action="action_connection" sequence="20"/>
+    <menuitem id="menu_form" name="Lead Forms" parent="menu_config" action="action_form" sequence="20"/>
+    <menuitem id="menu_submission" name="Submissions" parent="menu_ad" action="action_submission" sequence="10"/>
+    <menuitem id="menu_sync_log" name="Synchronization Logs" parent="menu_ad" action="action_sync_log" sequence="20"/>
+</odoo>

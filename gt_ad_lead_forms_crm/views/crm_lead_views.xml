@@ -1,0 +1,29 @@
+<odoo>
+    <record id="lead_ad_history" model="ir.ui.view">
+        <field name="name">crm.lead.ad.history</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Ad Lead History" name="ad_history" groups="gt_ad_lead_forms_crm.group_sales,gt_ad_lead_forms_crm.group_manager">
+                    <group>
+                        <field name="gt_ad_submission_count"/>
+                        <field name="gt_ad_primary_submission_id"/>
+                        <field name="gt_ad_primary_campaign_id"/>
+                        <field name="gt_ad_primary_adset_id"/>
+                        <field name="gt_ad_primary_ad_id"/>
+                    </group>
+                    <field name="gt_ad_submission_ids" readonly="1">
+                        <list create="0" edit="0" delete="0">
+                            <field name="external_lead_id"/>
+                            <field name="received_at"/>
+                            <field name="platform"/>
+                            <field name="processing_state" widget="badge"/>
+                            <field name="attribution_role"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

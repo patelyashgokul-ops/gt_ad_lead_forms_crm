@@ -1,0 +1,82 @@
+<odoo>
+    <record id="submission_list" model="ir.ui.view">
+        <field name="name">gt.ad.submission.list</field>
+        <field name="model">gt.ad.submission</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="external_lead_id"/>
+                <field name="received_at"/>
+                <field name="platform"/>
+                <field name="external_campaign_id"/>
+                <field name="processing_state" widget="badge"/>
+                <field name="attribution_role"/>
+            </list>
+        </field>
+    </record>
+    <record id="submission_form" model="ir.ui.view">
+        <field name="name">gt.ad.submission.form</field>
+        <field name="model">gt.ad.submission</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <sheet>
+                <group>
+                    <group string="Source">
+                        <field name="external_lead_id"/>
+                        <field name="external_page_id" readonly="id"/>
+                        <field name="external_form_id" readonly="id"/>
+                        <field name="platform"/>
+                        <field name="submitted_at"/>
+                        <field name="received_at"/>
+                        <field name="company_id" readonly="id"/>
+                    </group>
+                    <group string="Processing">
+                        <field name="processing_state" widget="badge"/>
+                        <field name="processing_attempt_count"/>
+                        <field name="duplicate_resolution"/>
+                        <field name="crm_lead_id"/>
+                        <field name="personal_data_erased_at"/>
+                    </group>
+                    <group string="Advertisement attribution">
+                        <field name="attribution_role"/>
+                        <field name="external_campaign_id"/>
+                        <field name="external_adset_id"/>
+                        <field name="external_ad_id"/>
+                    </group>
+                    <group string="Error details">
+                        <field name="last_error_code"/>
+                        <field name="last_error_summary"/>
+                    </group>
+                </group>
+                <separator string="Form answers" groups="gt_ad_lead_forms_crm.group_sales,gt_ad_lead_forms_crm.group_manager"/>
+                <field name="answer_ids" nolabel="1" groups="gt_ad_lead_forms_crm.group_sales,gt_ad_lead_forms_crm.group_manager">
+                    <list create="0" edit="0" delete="0">
+                        <field name="source_field_key"/>
+                        <field name="source_field_label"/>
+                        <field name="answer_text"/>
+                        <field name="mapping_status"/>
+                    </list>
+                </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="submission_search" model="ir.ui.view">
+        <field name="name">gt.ad.submission.search</field>
+        <field name="model">gt.ad.submission</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="external_lead_id"/>
+                <field name="processing_state"/>
+                <filter name="focus" string="Failed" domain="[('processing_state', '=', 'failed')]"/>
+                <separator/>
+                <filter name="by_source" string="processing state" context="{'group_by': 'processing_state'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_submission" model="ir.actions.act_window">
+        <field name="name">Submissions</field>
+        <field name="res_model">gt.ad.submission</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html"><p>Received enquiries will appear here after ingestion.</p></field>
+    </record>
+</odoo>
