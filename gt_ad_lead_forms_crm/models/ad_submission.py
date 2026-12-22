@@ -15,8 +15,8 @@ class Submission(Identity, RestrictedExport, models.Model):
 
     provider = fields.Selection([('meta', 'Meta')], required=True, default='meta')
     form_id = fields.Many2one('gt.ad.form', required=True, ondelete='restrict', check_company=True)
-    connection_id = fields.Many2one(related='form_id.connection_id', store=True, required=True)
-    company_id = fields.Many2one(related='form_id.company_id', store=True, required=True)
+    connection_id = fields.Many2one(related='form_id.connection_id', store=True, precompute=True, required=True)
+    company_id = fields.Many2one(related='form_id.company_id', store=True, precompute=True, required=True)
     external_page_id = fields.Char(related='connection_id.external_page_id', store=True)
     external_form_id = fields.Char(related='form_id.external_form_id', store=True)
     external_lead_id = fields.Char(required=True)
@@ -73,3 +73,4 @@ class Submission(Identity, RestrictedExport, models.Model):
         if any(rec.processing_state == 'erased' for rec in self):
             raise ValidationError('Erased submissions are locked.')
         return super().write(vals)
+

@@ -18,7 +18,7 @@ class AdCase(TransactionCase):
             groups = 'base.group_user,' + PREFIX + role
             if sales:
                 groups += ',sales_team.group_sale_salesman'
-            return new_test_user(cls.env, login='fixture_' + login, groups=groups,
+            return new_test_user(cls.env, login='fixture_' + login, groups=groups, context={'no_reset_password': True},
                                  company_id=company.id, company_ids=[Command.set(company.ids)])
 
         cls.owner = user('owner', cls.a, 'sales', True)
@@ -47,3 +47,4 @@ class AdCase(TransactionCase):
     @staticmethod
     def mock_http(responses):
         return patch('requests.sessions.Session.request', autospec=True, side_effect=responses)
+

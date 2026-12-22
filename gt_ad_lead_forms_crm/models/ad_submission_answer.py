@@ -15,7 +15,7 @@ class Answer(Identity, RestrictedExport, models.Model):
 
     submission_id = fields.Many2one('gt.ad.submission', required=True, check_company=True,
                                     ondelete='restrict', index=True)
-    company_id = fields.Many2one(related='submission_id.company_id', store=True, required=True)
+    company_id = fields.Many2one(related='submission_id.company_id', store=True, precompute=True, required=True)
     lead_id = fields.Many2one(related='submission_id.crm_lead_id', store=True)
     sequence = fields.Integer(default=10)
     source_field_key = fields.Char(required=True, size=256)
@@ -39,4 +39,5 @@ class Answer(Identity, RestrictedExport, models.Model):
                     or any(not isinstance(v, str) or len(v) > 4096 for v in values)
                     or sum(map(len, values)) > 16384):
                 raise ValidationError('Invalid answer or erased submission.')
+
 

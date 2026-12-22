@@ -1,5 +1,6 @@
 from psycopg2.errors import UniqueViolation
 from odoo.tests import tagged
+from odoo.exceptions import ValidationError
 from .common import AdCase
 from ..models.ad_form_mapping import convert, STANDARD
 
@@ -12,13 +13,13 @@ class TestMapping(AdCase):
         self.assertEqual(self.mapping._convert_answer('a@example.invalid'), {'value': 'a@example.invalid'})
 
     def test_009_foreign(self):
-        with self.assertRaises(ValueError):
+        with self.assertRaises(ValidationError):
             self.mapping.create({'form_id': self.second.id, 'source_field_key': 'k',
                                  'target_field': 'res.partner.email'})
 
     def test_010_sensitive(self):
         for name in 'id active user_id stage_id team_id type probability partner_id expected_revenue company_id access_token gt_ad_primary_ad_id x_secret'.split():
-            with self.assertRaises(ValueError):
+            with self.assertRaises(ValidationError):
                 self.mapping.write({'target_field': name})
 
     def test_011_conflict(self):
@@ -33,3 +34,4 @@ class TestMapping(AdCase):
                                 ('selection', 'key', 'Label'), ('text', 'text', []), ('char', 'a', None)]:
             self.assertIn('value', convert(kind, good, ['key']))
             self.assertEqual(convert(kind, bad, ['key'])['error'], 'invalid_value')
+

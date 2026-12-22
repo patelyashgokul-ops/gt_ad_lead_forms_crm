@@ -67,7 +67,7 @@ class Mapping(Identity, models.Model):
         return result
 
     form_id = fields.Many2one('gt.ad.form', required=True, ondelete='restrict', check_company=True)
-    company_id = fields.Many2one(related='form_id.company_id', store=True, required=True)
+    company_id = fields.Many2one(related='form_id.company_id', store=True, precompute=True, required=True)
     sequence = fields.Integer(default=10)
     active = fields.Boolean(default=True)
     source_field_key = fields.Char(required=True)
@@ -93,3 +93,4 @@ class Mapping(Identity, models.Model):
             return {'error': 'required', 'type': field.type}
         choices = dict(field._description_selection(self.env)) if field.type == 'selection' else ()
         return convert(field.type, value, choices)
+

@@ -40,6 +40,12 @@ def routing(company, team, user):
 class Identity:
     _fixed = ()
 
+    def _prepare_create_values(self, vals_list):
+        values = super()._prepare_create_values(vals_list)
+        for vals in values:
+            validate_ids(vals)
+        return values
+
     def write(self, vals):
         validate_ids(vals)
         if set(vals).intersection(self._fixed):
@@ -50,3 +56,8 @@ class Identity:
 class RestrictedExport:
     def export_data(self, fields_to_export):
         raise AccessError('Export of enquiry data is disabled.')
+
+    def _export_rows(self, fields, *, _is_toplevel_call=True):
+        raise AccessError('Export of enquiry data is disabled.')
+
+

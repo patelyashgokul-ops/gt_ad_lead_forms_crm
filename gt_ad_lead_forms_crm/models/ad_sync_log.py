@@ -12,7 +12,7 @@ class SyncLog(models.Model):
     _check_company_auto = True
 
     connection_id = fields.Many2one('gt.ad.connection', required=True, ondelete='restrict', check_company=True)
-    company_id = fields.Many2one(related='connection_id.company_id', store=True, required=True)
+    company_id = fields.Many2one(related='connection_id.company_id', store=True, precompute=True, required=True)
     form_id = fields.Many2one('gt.ad.form', check_company=True)
     submission_id = fields.Many2one('gt.ad.submission', check_company=True)
     operation = fields.Selection([('validate', 'Validate'), ('retrieve', 'Retrieve'),
@@ -48,3 +48,4 @@ class SyncLog(models.Model):
     def _expired_batch(self, cutoff):
         return self.search([('completed_at', '<', cutoff), ('status', 'in',
                             ['success', 'partial_failure', 'failed'])], limit=500, order='completed_at, id')
+

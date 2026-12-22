@@ -34,3 +34,4 @@ class Lead(models.Model):
             if self.env['gt.ad.submission'].sudo().search_count([
                     ('crm_lead_id', '=', lead.id), ('company_id', '!=', lead.company_id.id)], limit=1):
                 raise ValidationError('Linked enquiries require the original company.')
+

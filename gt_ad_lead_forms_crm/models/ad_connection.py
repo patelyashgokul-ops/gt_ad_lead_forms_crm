@@ -50,3 +50,4 @@ class Connection(Identity, models.Model):
     def _routing(self):
         for rec in self:
             routing(rec.company_id, rec.default_team_id, rec.default_user_id)
+

@@ -12,7 +12,7 @@ class LeadForm(Identity, models.Model):
     name = fields.Char(required=True)
     active = fields.Boolean(default=True)
     connection_id = fields.Many2one('gt.ad.connection', required=True, ondelete='restrict', check_company=True)
-    company_id = fields.Many2one(related='connection_id.company_id', store=True, required=True)
+    company_id = fields.Many2one(related='connection_id.company_id', store=True, precompute=True, required=True)
     external_form_id = fields.Char(required=True)
     external_form_name = fields.Char()
     platform = fields.Selection(PLATFORM, default='unknown', required=True)
@@ -55,3 +55,4 @@ class LeadForm(Identity, models.Model):
                     rec.configuration_state = 'attention_required'
                 else:
                     rec.configuration_state = 'ready'
+
