@@ -150,3 +150,8 @@ class Preview(models.TransientModel):
     _description = 'Unsaved mapping preview'
 
     result = fields.Text(readonly=True, exportable=False)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        # The web client's initial onchange needs create access. Never store previews.
+        raise UserError('Mapping previews cannot be saved.')

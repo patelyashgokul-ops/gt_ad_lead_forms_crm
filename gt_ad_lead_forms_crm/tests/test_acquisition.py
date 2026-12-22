@@ -441,3 +441,22 @@ class TestAcquisition(AdCase):
         self.responses.extend([item(),lead()])
         self.assertEqual(sync.single(self.form,'12345')[0]['external_lead_id'],'12345')
 
+
+    def test_cursor_across_batches(self):
+        self.enable()
+        self.form.page_limit = 1
+        self.acquire(batch(after='A'))
+        self.acquire(batch(after='B'))
+        self.assertEqual(self.acquire(batch(after='A')).error_code, 'cursor')
+        self.assertFalse(self.form.last_successful_sync)
+
+    def test_cannot_save_preview(self):
+        with self.assertRaises(UserError):
+            self.env['gt.ad.preview'].with_user(self.manager).create({'result':'discard'})
+
+    def test_guard_defaults(self):
+        form = self.form.with_context(default_discovered_at=sync.now()).create(
+            dict(name='Unverified', external_form_id='333',connection_id=self.page.id))
+        self.assertFalse(form.discovered_at)
+        with self.assertRaises(AccessError):
+            form.write({'discovered_at':sync.now()})

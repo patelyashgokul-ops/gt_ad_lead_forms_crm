@@ -15,4 +15,4 @@ submission_answer_manager,submission_answer manager,gt.ad.submission.answer,grou
 submission_answer_sales,submission_answer sales,gt.ad.submission.answer,group_sales,r,"[('submission_id','access','read'),('lead_id','access','read'),('lead_id','!=',False)]"
 sync_log_global,sync_log global,gt.ad.sync.log,,crud,"[('company_id','in',company_ids)]"
 sync_log_manager,sync_log manager,gt.ad.sync.log,group_manager,r,""
-preview_manager,mapping preview,gt.ad.preview,group_manager,r,""
+preview_manager,mapping preview,gt.ad.preview,group_manager,cr,""
