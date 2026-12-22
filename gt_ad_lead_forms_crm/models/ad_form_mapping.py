@@ -1,12 +1,12 @@
+import json
 import math
 import re
-from datetime import datetime, date
+from datetime import date
 
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 from .policy import Identity
 from ..services.parser import utc
-import json
 
 STANDARD = frozenset('contact_name email_from phone partner_name function city street zip'.split())
 TYPES = {'char', 'text', 'boolean', 'integer', 'float', 'selection', 'date', 'datetime'}
@@ -58,7 +58,7 @@ class Mapping(Identity, models.Model):
     @api.model
     def _targets(self):
         approved = {n for n in self._approved_custom_fields() if n.startswith('x_')
-                    and not re.search('token|secret|pass|auth|key|access|security|revenue|attribution', n)}
+                    and not re.search('token|secret|pass|auth|key|access|security|revenue|attribution|probability|stage_id|company_id|team_id|user_id', n)}
         result = []
         for name in sorted(STANDARD | approved):
             field = self.env['crm.lead']._fields.get(name)

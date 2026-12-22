@@ -78,7 +78,7 @@
                 <filter name="by_source" string="Status" context="{'group_by': 'status'}"/>
                 <separator/>
                 <filter name="check_failed" string="Acquisition Failed" domain="[('status', '=', 'failed')]"/>
-                <filter name="retry" string="Retry Available" domain="[('retry_at','&lt;=',context_today().strftime('%Y-%m-%d 23:59:59'))]"/>
+                <filter name="retry" string="Retry Available" domain="[('retry_at','&lt;=','now')]"/>
             </search>
         </field>
     </record>

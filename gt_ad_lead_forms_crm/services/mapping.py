@@ -10,7 +10,8 @@ def evaluate(form, answers):
         values = answers.get(key)
         row = dict(source=key, original=values, destination=rule.target_field,
                    status='valid', message='', converted=None)
-        if rule.target_field not in dict(rule._targets()) or key in (form.review_keys or []):
+        if (rule.target_field not in dict(rule._targets()) or key in (form.review_keys or [])
+                or form.discovered_at and key not in (form.questions or {})):
             row.update(status='unsupported', message='Review source or destination configuration.')
         elif values is None:
             row.update(status='missing', message='Required answer absent.' if rule.required else '')

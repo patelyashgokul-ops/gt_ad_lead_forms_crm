@@ -60,7 +60,7 @@ class LeadForm(Identity, models.Model):
                     rec.configuration_state = 'ready'
 
     _managed = tuple(('external_form_name provider_status questions discovered_at review_keys '
-                      'last_successful_sync window_start window_end resume_cursor due_at attempts paused').split())
+                      'last_successful_sync window_start window_end resume_cursor cursor_history due_at attempts paused').split())
     provider_status = fields.Char(readonly=True)
     questions = fields.Json(readonly=True)
     discovered_at = fields.Datetime(readonly=True)
@@ -74,6 +74,7 @@ class LeadForm(Identity, models.Model):
         AND interval_minutes BETWEEN 15 AND 1440 AND page_limit BETWEEN 1 AND 10)""")
     window_start = fields.Datetime(readonly=True)
     window_end = fields.Datetime(readonly=True)
+    cursor_history = fields.Json(groups='base.group_no_one', exportable=False, copy=False)
     resume_cursor = fields.Char(groups='base.group_no_one', exportable=False, copy=False)
     due_at = fields.Datetime(readonly=True)
     attempts = fields.Integer(readonly=True)

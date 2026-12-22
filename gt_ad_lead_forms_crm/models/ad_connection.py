@@ -22,7 +22,7 @@ class Connection(Identity, models.Model):
     company_id = fields.Many2one('res.company', required=True, default=lambda self: self.env.company)
     provider = fields.Selection([('meta', 'Meta')], default='meta', required=True)
     external_page_id = fields.Char(required=True)
-    external_page_name = fields.Char()
+    external_page_name = fields.Char(readonly=True)
     graph_api_version = fields.Char(default=VERSION)
     credential_reference = fields.Char(compute='_reference', groups=ADMIN, exportable=False)
     default_team_id = fields.Many2one('crm.team', check_company=True)

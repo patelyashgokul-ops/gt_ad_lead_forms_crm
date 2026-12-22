@@ -43,7 +43,7 @@ def credential(connection):
 def classify(status, error, retry):
     code = error.get('code')
     delay = int(retry) if re.fullmatch('[0-9]{1,8}', retry) else 0
-    if status == 429 or code in (4, 17, 32, 613, 80004, 80005):
+    if status == 429 or code in (4, 17, 32, 613, 80004, 80005, 80006) or (delay and status >= 400 and status != 401 and code not in (190, 102)):
         return Failure('rate', max(900, delay))
     if code in (190, 102) or status == 401:
         return Failure('expired' if error.get('error_subcode') == 463 else 'auth')
@@ -111,10 +111,18 @@ class Graph:
         except RecursionError:
             raise Failure('json') from None
         if not isinstance(body, dict):
+            if status >= 400:
+                raise classify(status, {}, retry)
             raise Failure()
         if status != 200 or 'error' in body:
             error = body.get('error')
             raise classify(status, error if isinstance(error, dict) else {}, retry)
+        # Discard paging URLs before checking any data destined for storage.
+        try:
+            if self.token in json.dumps({k: v for k, v in body.items() if k != 'paging'}):
+                raise Failure()
+        except RecursionError:
+            raise Failure('json') from None
         if not suffix:
             if operation != 'page' and body.get('id') != key:
                 raise Failure('ownership')

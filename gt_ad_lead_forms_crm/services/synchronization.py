@@ -1,5 +1,6 @@
 import time
 from datetime import timedelta
+from hashlib import sha256
 
 from psycopg2.errors import UniqueViolation
 from odoo import Command, fields
@@ -21,8 +22,7 @@ def authorized(record, role=MANAGER):
         raise AccessError('Integration role required.')
     record.check_access('read')
     company = record.company_id
-    if not record.env.su and (company not in record.env.companies or 
-            company not in record.env.user.company_ids):
+    if not record.env.su and (company not in record.env.companies or company not in record.env.user.company_ids):
         raise AccessError('Company access required.')
     return record.with_context({}, allowed_company_ids=[company.id])
 
@@ -169,13 +169,13 @@ def retrieve(page, form, graph, stats):
     stats.update(window_start=start, window_end=end)
     form._system_update(window_start=start, window_end=end)
     after = form.resume_cursor
-    seen = {after}
+    seen = set(form.cursor_history or [])
     while True:
         try:
             rows, after = graph.leads(key, after)
         except Failure as exc:
             if after and exc.code in ('request', 'cursor'):
-                form._system_update(resume_cursor=False)
+                form._system_update(resume_cursor=False, cursor_history=False)
                 raise Failure('cursor') from None
             raise
         stats['received_count'] += len(rows)
@@ -201,11 +201,12 @@ def retrieve(page, form, graph, stats):
                     bad = exc
         if bad:
             raise bad
-        if after and after in seen:
-            form._system_update(resume_cursor=False)
+        marker = sha256(after.encode()).hexdigest() if after else None
+        if marker in seen or len(seen) >= 4096:
+            form._system_update(resume_cursor=False, cursor_history=False)
             raise Failure('cursor')
-        seen.add(after)
-        form._system_update(resume_cursor=after or False)
+        seen.add(marker)
+        form._system_update(resume_cursor=after or False, cursor_history=list(seen) if after else False)
         if not after:
             form._system_update(window_start=False, window_end=False, last_successful_sync=end)
             page._system_update(last_successful_sync=now())
@@ -259,11 +260,15 @@ def run(page, operation, form=None, scheduled=False, deadline=None):
         code = exc.code
         if operation == 'discover' and code in ('cursor', 'request'):
             page._system_update(discovery_cursor=False)
+        if code in ('changed', 'auth', 'expired', 'missing', 'version'):
+            page._system_update(page_ok=False, forms_ok=False, ads_ok=False, discovery_cursor=False)
         if operation == 'validate' or code in STOP:
             page._system_update(connection_state='attention_required', signature=False, leads_ok=False)
         if code == 'rate' or exc.delay:
             retry = now() + timedelta(seconds=exc.delay)
             page._system_update(retry_at=retry)
+    if not code and page.retry_at:
+        page._system_update(retry_at=False)
     if operation == 'retrieve':
         attempts = (form.attempts + 1 if scheduled else 1) if code and code != 'limit' else 0
         paused = bool(code and code != 'limit' and (code not in RETRY or attempts >= 5))
