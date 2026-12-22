@@ -44,6 +44,14 @@ class Submission(Identity, RestrictedExport, models.Model):
     last_error_code = fields.Selection(list(ERRORS.items()))
     last_error_summary = fields.Char(compute='_summary')
     personal_data_erased_at = fields.Datetime()
+    form_snapshot = fields.Char()
+    campaign_name = fields.Char()
+    adset_name = fields.Char()
+    ad_name = fields.Char()
+    traffic = fields.Selection([('organic','Organic'), ('paid','Paid')])
+    metadata_state = fields.Selection([(x,x.title()) for x in ('organic','available','partial','unknown')], default='unknown')
+    mapping_state = fields.Selection([('unchecked','Unchecked'), ('ready','Ready'), ('issues','Needs correction')], default='unchecked')
+    acquisition_state = fields.Selection([('received','Received')], default='received')
     _unique = models.Constraint('UNIQUE(provider, external_lead_id)', 'Duplicate external enquiry.')
     _primary = models.UniqueIndex("(crm_lead_id) WHERE attribution_role = 'primary'")
     _link = models.Constraint("""CHECK (crm_lead_id IS NOT NULL OR
@@ -67,3 +75,15 @@ class Submission(Identity, RestrictedExport, models.Model):
         if any(rec.processing_state == 'erased' for rec in self):
             raise ValidationError('Erased submissions are locked.')
         return super().write(vals)
+
+    def action_preview(self):
+        from ..services.synchronization import authorized
+        from .ad_form import preview
+        sub = authorized(self)
+        return preview(sub.form_id, {a.source_field_key: a.answer_value for a in sub.answer_ids})
+
+    def action_revalidate(self):
+        from ..services.synchronization import authorized, revalidate, notice
+        sub = authorized(self)
+        ready, _ = revalidate(sub.sudo())
+        return notice('Mapping ready.' if ready else 'Review mapping issues.', not ready)

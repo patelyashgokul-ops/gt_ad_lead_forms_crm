@@ -11,6 +11,11 @@
                 <field name="status" widget="badge"/>
                 <field name="received_count"/>
                 <field name="failed_count"/>
+                <field name="created_count"/>
+                <field name="duplicate_count"/>
+                <field name="issue_count"/>
+                <field name="error_code"/>
+                <field name="retry_at"/>
             </list>
         </field>
     </record>
@@ -45,6 +50,17 @@
                             <field name="error_code"/>
                             <field name="sanitized_error_summary"/>
                         </group>
+                        <group string="Acquisition">
+                            <field name="request_count"/>
+                            <field name="page_count"/>
+                            <field name="issue_count"/>
+                            <field name="pending_count"/>
+                            <field name="excluded_count"/>
+                            <field name="window_start"/>
+                            <field name="window_end"/>
+                            <field name="window_complete"/>
+                            <field name="retry_at"/>
+                        </group>
                     </group>
                 </sheet>
             </form>
@@ -60,6 +76,9 @@
                 <filter name="focus" string="Failed" domain="[('status', '=', 'failed')]"/>
                 <separator/>
                 <filter name="by_source" string="Status" context="{'group_by': 'status'}"/>
+                <separator/>
+                <filter name="check_failed" string="Acquisition Failed" domain="[('status', '=', 'failed')]"/>
+                <filter name="retry" string="Retry Available" domain="[('retry_at','&lt;=',context_today().strftime('%Y-%m-%d 23:59:59'))]"/>
             </search>
         </field>
     </record>
@@ -67,6 +86,8 @@
         <field name="name">Synchronization Logs</field>
         <field name="res_model">gt.ad.sync.log</field>
         <field name="view_mode">list,form</field>
-        <field name="help" type="html"><p>Synchronization operations will appear here when run.</p></field>
+        <field name="help" type="html">
+            <p>Synchronization operations will appear here when run.</p>
+        </field>
     </record>
 </odoo>

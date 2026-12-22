@@ -91,9 +91,14 @@ class TestFoundation(AdCase):
         self.assertIn('ad_history', self.lead.with_user(self.owner).get_view(
             self.env.ref('crm.crm_lead_view_form').id, 'form')['arch'])
 
-    def test_029_no_live_buttons(self):
+    def test_029_authorized_buttons(self):
         for name in ('connection', 'form', 'submission', 'sync_log'):
-            self.assertNotIn('<button', self.env.ref(MODULE + '.' + name + '_form').arch_db)
+            from lxml import etree
+            arch = etree.fromstring(self.env.ref(MODULE + '.' + name + '_form').arch_db)
+            for button in arch.xpath('//button'):
+                self.assertEqual(button.get('type'), 'object')
+                self.assertIn(button.get('groups'), [MODULE + '.group_admin', MODULE + '.group_manager'])
+                self.assertTrue(button.get('name').startswith('action_'))
 
     def test_erasure(self):
         from odoo import fields

@@ -13,6 +13,30 @@ ERRORS = {'permission': 'Permission denied', 'network': 'Network unavailable',
           'invalid': 'Invalid provider data', 'other': 'Integration error'}
 
 
+ERRORS.update({
+    'missing': 'Configure the Page secret and restart workers.',
+    'changed': 'Page credential changed. Test the connection again.',
+    'auth': 'Replace the revoked or invalid Page token and retest.',
+    'expired': 'Replace the expired Page token and retest.',
+    'version': 'Configure Graph API v26.0.',
+    'ownership': 'Investigate a Page, form or lead identity mismatch.',
+    'rate': 'Meta rate limit reached. Wait until the retry time.',
+    'timeout': 'Request timed out. Check connectivity.',
+    'provider': 'Meta temporarily unavailable.',
+    'request': 'Check endpoint fields, API version and permissions.',
+    'redirect': 'Unexpected redirect rejected.',
+    'cursor': 'Invalid continuation. Restart the scan.',
+    'limit': 'Batch incomplete. Resume synchronization.',
+    'size': 'Provider response exceeded limits or used unexpected encoding.',
+    'json': 'Malformed JSON response.',
+    'empty': 'No accessible forms. Lead access untested. Add a form and retest.',
+    'timestamp': 'Invalid submission timestamp.',
+    'race': 'Concurrent ingestion. Rescan to confirm ownership.',
+    'storage': 'Submission validation failed. Review source configuration.',
+    'permission': 'Permission denied',
+})
+
+
 def sanitized(code):
     return ERRORS.get(code, ERRORS['other']) if code else False
 
@@ -39,16 +63,25 @@ def routing(company, team, user):
 
 class Identity:
     _fixed = ()
+    _managed = ()
+
+    def _system_update(self, **values):
+        if set(values) - set(self._managed):
+            raise AccessError('Invalid service fields.')
+        return super(Identity, self.sudo()).write(values)
 
     def _prepare_create_values(self, vals_list):
         values = super()._prepare_create_values(vals_list)
         for vals in values:
             validate_ids(vals)
+            for key in self._managed:
+                if key != 'connection_state':
+                    vals.pop(key, None)
         return values
 
     def write(self, vals):
         validate_ids(vals)
-        if set(vals).intersection(self._fixed):
+        if set(vals).intersection(self._fixed + self._managed):
             raise AccessError('Source identity is permanent. Archive and configure a new source.')
         return super().write(vals)
 

@@ -21,8 +21,8 @@ def authorized(record, role=MANAGER):
         raise AccessError('Integration role required.')
     record.check_access('read')
     company = record.company_id
-    if company not in record.env.companies or (
-            not record.env.su and company not in record.env.user.company_ids):
+    if not record.env.su and (company not in record.env.companies or 
+            company not in record.env.user.company_ids):
         raise AccessError('Company access required.')
     return record.with_context({}, allowed_company_ids=[company.id])
 
@@ -116,7 +116,7 @@ def single(form, lead_id):
 
 def verified(page, deadline):
     graph = Graph(page, deadline)
-    if page.signature != graph.signature:
+    if page.sudo().signature != graph.signature:
         raise Failure('changed')
     return graph
 
@@ -135,8 +135,6 @@ def guard(page, operation, form):
 
 
 def validate(page, graph):
-    page._system_update(last_connection_check=now(), page_ok=False, forms_ok=False,
-                        leads_ok=False, ads_ok=False, signature=False)
     result = graph.get('page', 'me')
     if result.get('id') != page.external_page_id:
         raise Failure('ownership')

@@ -10,6 +10,11 @@
                 <field name="external_campaign_id" string="Campaign ID"/>
                 <field name="processing_state" widget="badge"/>
                 <field name="attribution_role"/>
+                <field name="form_id"/>
+                <field name="submitted_at"/>
+                <field name="external_ad_id"/>
+                <field name="acquisition_state"/>
+                <field name="mapping_state"/>
             </list>
         </field>
     </record>
@@ -18,6 +23,10 @@
         <field name="model">gt.ad.submission</field>
         <field name="arch" type="xml">
             <form create="0" edit="0" delete="0">
+                <header>
+                    <button type="object" name="action_preview" string="Preview Mapping" groups="gt_ad_lead_forms_crm.group_manager"/>
+                    <button type="object" name="action_revalidate" string="Revalidate Mapping" groups="gt_ad_lead_forms_crm.group_manager"/>
+                </header>
                 <sheet>
                     <group>
                         <group string="Source">
@@ -46,6 +55,16 @@
                             <field name="last_error_code"/>
                             <field name="last_error_summary"/>
                         </group>
+                        <group string="Acquisition">
+                            <field name="form_snapshot"/>
+                            <field name="campaign_name"/>
+                            <field name="adset_name"/>
+                            <field name="ad_name"/>
+                            <field name="traffic"/>
+                            <field name="metadata_state"/>
+                            <field name="mapping_state"/>
+                            <field name="acquisition_state"/>
+                        </group>
                     </group>
                     <separator string="Form answers" groups="gt_ad_lead_forms_crm.group_sales,gt_ad_lead_forms_crm.group_manager"/>
                     <field name="answer_ids" nolabel="1" groups="gt_ad_lead_forms_crm.group_sales,gt_ad_lead_forms_crm.group_manager">
@@ -70,6 +89,17 @@
                 <filter name="focus" string="Failed" domain="[('processing_state', '=', 'failed')]"/>
                 <separator/>
                 <filter name="by_source" string="Processing state" context="{'group_by': 'processing_state'}"/>
+                <separator/>
+                <filter name="check_pending" string="Pending CRM Processing" domain="[('processing_state', '=', 'pending')]"/>
+                <separator/>
+                <filter name="check_issues" string="Mapping Issues" domain="[('mapping_state', '=', 'issues')]"/>
+                <separator/>
+                <filter name="check_unknown" string="Unknown Attribution" domain="[('metadata_state', '=', 'unknown')]"/>
+                <separator/>
+                <filter name="check_facebook" string="Facebook" domain="[('platform', '=', 'facebook')]"/>
+                <separator/>
+                <filter name="check_instagram" string="Instagram" domain="[('platform', '=', 'instagram')]"/>
+                <filter name="recent" string="Recently Received" date="received_at"/>
             </search>
         </field>
     </record>
@@ -77,6 +107,8 @@
         <field name="name">Submissions</field>
         <field name="res_model">gt.ad.submission</field>
         <field name="view_mode">list,form</field>
-        <field name="help" type="html"><p>Received enquiries will appear here after ingestion.</p></field>
+        <field name="help" type="html">
+            <p>Received enquiries will appear here after ingestion.</p>
+        </field>
     </record>
 </odoo>

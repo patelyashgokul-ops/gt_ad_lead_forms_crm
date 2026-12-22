@@ -8,6 +8,7 @@
                 <field name="external_page_id" string="Page ID" readonly="id"/>
                 <field name="company_id"/>
                 <field name="connection_state" widget="badge"/>
+                <field name="problem"/>
             </list>
         </field>
     </record>
@@ -16,6 +17,11 @@
         <field name="model">gt.ad.connection</field>
         <field name="arch" type="xml">
             <form delete="0">
+                <header>
+                    <button type="object" name="action_test" string="Test Connection" groups="gt_ad_lead_forms_crm.group_admin"/>
+                    <button type="object" name="action_discover" string="Discover Forms" groups="gt_ad_lead_forms_crm.group_manager"/>
+                    <button type="object" name="action_sync" string="Synchronize Enabled Forms" groups="gt_ad_lead_forms_crm.group_manager"/>
+                </header>
                 <sheet>
                     <group>
                         <group string="Identity">
@@ -26,7 +32,7 @@
                         </group>
                         <group string="Meta Page">
                             <field name="external_page_id" string="Page ID" readonly="id"/>
-                            <field name="external_page_name"/>
+                            <field name="external_page_name" readonly="1"/>
                             <field name="graph_api_version" string="Graph API version"/>
                             <field name="credential_reference"/>
                         </group>
@@ -39,6 +45,18 @@
                             <field name="connection_state" widget="badge"/>
                             <field name="last_connection_check"/>
                             <field name="last_successful_sync"/>
+                        </group>
+                        <group string="Acquisition">
+                            <field name="credential_status"/>
+                            <field name="page_ok"/>
+                            <field name="forms_ok"/>
+                            <field name="leads_ok"/>
+                            <field name="ads_ok"/>
+                            <field name="page_verified_at"/>
+                            <field name="retry_at"/>
+                            <field name="problem"/>
+                            <field name="connect_seconds"/>
+                            <field name="read_seconds"/>
                         </group>
                     </group>
                 </sheet>
@@ -62,6 +80,8 @@
         <field name="name">Meta Connections</field>
         <field name="res_model">gt.ad.connection</field>
         <field name="view_mode">list,form</field>
-        <field name="help" type="html"><p>Configure a Page and its default CRM routing.</p></field>
+        <field name="help" type="html">
+            <p>Configure a Page and its default CRM routing.</p>
+        </field>
     </record>
 </odoo>

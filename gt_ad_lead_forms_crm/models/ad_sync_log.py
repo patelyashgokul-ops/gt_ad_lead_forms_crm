@@ -16,13 +16,13 @@ class SyncLog(models.Model):
     form_id = fields.Many2one('gt.ad.form', check_company=True)
     submission_id = fields.Many2one('gt.ad.submission', check_company=True)
     operation = fields.Selection([('validate', 'Validate'), ('retrieve', 'Retrieve'),
-                                  ('process', 'Process')], required=True)
+                                  ('discover','Discovery'), ('refresh','Questions'), ('process', 'Process')], required=True)
     trigger_source = fields.Selection([(s, s.title()) for s in ('manual', 'scheduled', 'webhook', 'retry')],
                                       required=True)
     started_at = fields.Datetime(default=fields.Datetime.now, required=True, index=True)
     completed_at = fields.Datetime()
     status = fields.Selection([(s, s.replace('_', ' ').title()) for s in
-                               ('pending', 'running', 'success', 'partial_failure', 'failed')],
+                               ('pending', 'running', 'success', 'issues', 'incomplete', 'partial_failure', 'failed')],
                               default='pending', required=True)
     received_count = fields.Integer()
     created_count = fields.Integer()
@@ -47,4 +47,14 @@ class SyncLog(models.Model):
     @api.model
     def _expired_batch(self, cutoff):
         return self.search([('completed_at', '<', cutoff), ('status', 'in',
-                            ['success', 'partial_failure', 'failed'])], limit=500, order='completed_at, id')
+                            ['success','issues','incomplete', 'partial_failure', 'failed'])], limit=500, order='completed_at, id')
+
+    request_count = fields.Integer()
+    page_count = fields.Integer()
+    issue_count = fields.Integer()
+    pending_count = fields.Integer()
+    excluded_count = fields.Integer()
+    window_start = fields.Datetime()
+    window_end = fields.Datetime()
+    window_complete = fields.Boolean()
+    retry_at = fields.Datetime()

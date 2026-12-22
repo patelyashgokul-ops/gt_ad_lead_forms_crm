@@ -65,7 +65,8 @@ class Graph:
 
     def get(self, operation, key, after=None):
         suffix, fields = OPERATIONS[operation]
-        path = f'/{VERSION}/{identity(key)}{suffix}'
+        node = 'me' if operation == 'page' else identity(key)
+        path = f'/{VERSION}/{node}{suffix}'
         params = {'fields': fields}
         if suffix:
             params['limit'] = 25
@@ -115,7 +116,7 @@ class Graph:
             error = body.get('error')
             raise classify(status, error if isinstance(error, dict) else {}, retry)
         if not suffix:
-            if body.get('id') != key:
+            if operation != 'page' and body.get('id') != key:
                 raise Failure('ownership')
             return body
         data = body.get('data')

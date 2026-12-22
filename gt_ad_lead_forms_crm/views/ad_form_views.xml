@@ -8,6 +8,9 @@
                 <field name="connection_id" string="Page connection" readonly="id"/>
                 <field name="platform"/>
                 <field name="configuration_state" widget="badge"/>
+                <field name="sync_enabled"/>
+                <field name="due_at"/>
+                <field name="pending_count"/>
             </list>
         </field>
     </record>
@@ -16,6 +19,12 @@
         <field name="model">gt.ad.form</field>
         <field name="arch" type="xml">
             <form delete="0">
+                <header>
+                    <button type="object" name="action_refresh" string="Refresh Questions" groups="gt_ad_lead_forms_crm.group_manager"/>
+                    <button type="object" name="action_validate" string="Validate Mapping" groups="gt_ad_lead_forms_crm.group_manager"/>
+                    <button type="object" name="action_preview" string="Preview Sample" groups="gt_ad_lead_forms_crm.group_manager"/>
+                    <button type="object" name="action_sync" string="Synchronize Leads" groups="gt_ad_lead_forms_crm.group_manager"/>
+                </header>
                 <sheet>
                     <group>
                         <group string="Source identity">
@@ -37,6 +46,21 @@
                             <field name="user_id" string="Salesperson" invisible="not routing_override"/>
                             <field name="crm_record_type" string="CRM record type" invisible="not routing_override"/>
                         </group>
+                        <group string="Acquisition">
+                            <field name="provider_status"/>
+                            <field name="discovered_at"/>
+                            <field name="sync_enabled"/>
+                            <field name="history_days"/>
+                            <field name="overlap_minutes"/>
+                            <field name="interval_minutes"/>
+                            <field name="page_limit"/>
+                            <field name="pending_count"/>
+                            <field name="due_at"/>
+                            <field name="attempts"/>
+                            <field name="paused"/>
+                            <field name="review_keys"/>
+                            <field name="questions"/>
+                        </group>
                     </group>
                     <separator string="Field mappings"/>
                     <field name="mapping_ids" nolabel="1">
@@ -47,6 +71,8 @@
                             <field name="target_field" string="CRM field"/>
                             <field name="required"/>
                             <field name="active"/>
+                            <field name="choice_map" optional="show"/>
+                            <field name="join_values" optional="show"/>
                         </list>
                     </field>
                 </sheet>
@@ -70,6 +96,20 @@
         <field name="name">Lead Forms</field>
         <field name="res_model">gt.ad.form</field>
         <field name="view_mode">list,form</field>
-        <field name="help" type="html"><p>Choose a Page and map its answer keys to CRM fields.</p></field>
+        <field name="help" type="html">
+            <p>Choose a Page and map its answer keys to CRM fields.</p>
+        </field>
+    </record>
+    <record id="preview_view" model="ir.ui.view">
+        <field name="name">gt.ad.preview.form</field>
+        <field name="model">gt.ad.preview</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0">
+                <field name="result" nolabel="1"/>
+                <footer>
+                    <button special="cancel" string="Close"/>
+                </footer>
+            </form>
+        </field>
     </record>
 </odoo>

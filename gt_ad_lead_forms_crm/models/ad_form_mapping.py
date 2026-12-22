@@ -5,6 +5,8 @@ from datetime import datetime, date
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 from .policy import Identity
+from ..services.parser import utc
+import json
 
 STANDARD = frozenset('contact_name email_from phone partner_name function city street zip'.split())
 TYPES = {'char', 'text', 'boolean', 'integer', 'float', 'selection', 'date', 'datetime'}
@@ -16,7 +18,7 @@ def convert(kind, value, choices=()):
         if not isinstance(value, str) or len(value) > 4096 or '\x00' in value:
             raise ValueError
         if kind in ('text', 'char'):
-            result = value
+            result = value.strip() if kind == 'char' else value
         elif kind == 'boolean':
             result = {'true': True, 'false': False, '1': True, '0': False}[value.lower()]
         elif kind == 'integer' and re.fullmatch(r'-?[0-9]{1,10}', value):
@@ -31,8 +33,8 @@ def convert(kind, value, choices=()):
             result = value
         elif kind == 'date' and re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', value):
             result = date.fromisoformat(value)
-        elif kind == 'datetime' and re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z', value):
-            result = datetime.strptime(value, '%Y-%m-%dT%H:%M:%SZ')
+        elif kind == 'datetime':
+            result = utc(value)
         else:
             raise ValueError
     except (ValueError, KeyError, OverflowError):
@@ -74,6 +76,25 @@ class Mapping(Identity, models.Model):
     source_field_label = fields.Char()
     target_field = fields.Selection(selection='_targets', required=True)
     required = fields.Boolean()
+    join_values = fields.Boolean(string='Join multiline text')
+    choice_map = fields.Char(string='Selection aliases (JSON)', size=2048)
+
+    @api.constrains('choice_map', 'join_values', 'target_field')
+    def _policies(self):
+        for rule in self:
+            field = self.env['crm.lead']._fields.get(rule.target_field)
+            if rule.join_values and (not field or field.type != 'text'):
+                raise ValidationError('Joining requires a text destination.')
+            if rule.choice_map:
+                try:
+                    choices = json.loads(rule.choice_map)
+                    if (not field or field.type != 'selection' or not isinstance(choices, dict)
+                            or any(not isinstance(v, str) or v not in dict(field._description_selection(self.env))
+                                   for v in choices.values())):
+                        raise ValueError
+                except (ValueError, RecursionError):
+                    raise ValidationError('Use a JSON object with valid selection keys.') from None
+
     _target = models.UniqueIndex('(form_id, target_field) WHERE active', 'Target already mapped.')
     _source = models.UniqueIndex('(form_id, source_field_key) WHERE active', 'Source already mapped.')
 
@@ -92,4 +113,10 @@ class Mapping(Identity, models.Model):
         if self.required and (not isinstance(value, str) or not value.strip()):
             return {'error': 'required', 'type': field.type}
         choices = dict(field._description_selection(self.env)) if field.type == 'selection' else ()
-        return convert(field.type, value, choices)
+        self._policies()
+        if self.choice_map and isinstance(value, str):
+            value = json.loads(self.choice_map).get(value, value)
+        result = convert(field.type, value, choices)
+        if field.type == 'char' and field.size and len(result.get('value', '')) > field.size:
+            return {'error': 'too_long'}
+        return result
