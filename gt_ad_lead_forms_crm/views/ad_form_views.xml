@@ -5,7 +5,7 @@
         <field name="arch" type="xml">
             <list delete="0">
                 <field name="name"/>
-                <field name="connection_id" readonly="id"/>
+                <field name="connection_id" string="Page connection" readonly="id"/>
                 <field name="platform"/>
                 <field name="configuration_state" widget="badge"/>
             </list>
@@ -17,38 +17,38 @@
         <field name="arch" type="xml">
             <form delete="0">
                 <sheet>
-                <group>
-                    <group string="Source identity">
-                        <field name="name"/>
-                        <field name="connection_id" readonly="id"/>
-                        <field name="external_form_id" readonly="id"/>
-                        <field name="external_form_name"/>
-                        <field name="platform"/>
-                        <field name="active"/>
+                    <group>
+                        <group string="Source identity">
+                            <field name="name"/>
+                            <field name="connection_id" string="Page connection" readonly="id"/>
+                            <field name="external_form_id" string="Form ID" readonly="id"/>
+                            <field name="external_form_name"/>
+                            <field name="platform"/>
+                            <field name="active"/>
+                        </group>
+                        <group string="Configuration">
+                            <field name="company_id" readonly="id"/>
+                            <field name="configuration_state" widget="badge"/>
+                            <field name="last_successful_sync"/>
+                        </group>
+                        <group string="Routing overrides">
+                            <field name="routing_override"/>
+                            <field name="team_id" string="Sales team" invisible="not routing_override"/>
+                            <field name="user_id" string="Salesperson" invisible="not routing_override"/>
+                            <field name="crm_record_type" string="CRM record type" invisible="not routing_override"/>
+                        </group>
                     </group>
-                    <group string="Configuration">
-                        <field name="company_id" readonly="id"/>
-                        <field name="configuration_state" widget="badge"/>
-                        <field name="last_successful_sync"/>
-                    </group>
-                    <group string="Routing overrides">
-                        <field name="routing_override"/>
-                        <field name="team_id" invisible="not routing_override"/>
-                        <field name="user_id" invisible="not routing_override"/>
-                        <field name="crm_record_type" invisible="not routing_override"/>
-                    </group>
-                </group>
-                <separator string="Field mappings"/>
-                <field name="mapping_ids" nolabel="1">
-                    <list editable="bottom" delete="0">
-                        <field name="sequence"/>
-                        <field name="source_field_key"/>
-                        <field name="source_field_label"/>
-                        <field name="target_field"/>
-                        <field name="required"/>
-                        <field name="active"/>
-                    </list>
-                </field>
+                    <separator string="Field mappings"/>
+                    <field name="mapping_ids" nolabel="1">
+                        <list editable="bottom" delete="0">
+                            <field name="sequence"/>
+                            <field name="source_field_key" string="Answer key"/>
+                            <field name="source_field_label"/>
+                            <field name="target_field" string="CRM field"/>
+                            <field name="required"/>
+                            <field name="active"/>
+                        </list>
+                    </field>
                 </sheet>
             </form>
         </field>
@@ -62,7 +62,7 @@
                 <field name="platform"/>
                 <filter name="focus" string="Unknown" domain="[('platform', '=', 'unknown')]"/>
                 <separator/>
-                <filter name="by_source" string="platform" context="{'group_by': 'platform'}"/>
+                <filter name="by_source" string="Platform" context="{'group_by': 'platform'}"/>
             </search>
         </field>
     </record>

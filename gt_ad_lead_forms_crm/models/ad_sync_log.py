@@ -48,4 +48,3 @@ class SyncLog(models.Model):
     def _expired_batch(self, cutoff):
         return self.search([('completed_at', '<', cutoff), ('status', 'in',
                             ['success', 'partial_failure', 'failed'])], limit=500, order='completed_at, id')
-

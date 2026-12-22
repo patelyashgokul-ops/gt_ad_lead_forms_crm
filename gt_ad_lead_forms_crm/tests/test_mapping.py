@@ -34,4 +34,3 @@ class TestMapping(AdCase):
                                 ('selection', 'key', 'Label'), ('text', 'text', []), ('char', 'a', None)]:
             self.assertIn('value', convert(kind, good, ['key']))
             self.assertEqual(convert(kind, bad, ['key'])['error'], 'invalid_value')
-

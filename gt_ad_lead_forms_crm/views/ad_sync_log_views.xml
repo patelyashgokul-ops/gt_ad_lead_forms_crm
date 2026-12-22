@@ -5,7 +5,7 @@
         <field name="arch" type="xml">
             <list create="0" edit="0" delete="0">
                 <field name="started_at"/>
-                <field name="connection_id" readonly="id"/>
+                <field name="connection_id" string="Page connection" readonly="id"/>
                 <field name="operation"/>
                 <field name="trigger_source"/>
                 <field name="status" widget="badge"/>
@@ -20,33 +20,32 @@
         <field name="arch" type="xml">
             <form create="0" edit="0" delete="0">
                 <sheet>
-                <group>
-                    <group string="Operation">
-                        <field name="operation"/>
-                        <field name="trigger_source"/>
-                        <field name="started_at"/>
-                        <field name="completed_at"/>
-                        <field name="status" widget="badge"/>
-                        <field name="correlation_reference"/>
+                    <group>
+                        <group string="Operation">
+                            <field name="operation"/>
+                            <field name="trigger_source"/>
+                            <field name="started_at"/>
+                            <field name="completed_at"/>
+                            <field name="status" widget="badge"/>
+                            <field name="correlation_reference"/>
+                        </group>
+                        <group string="Source">
+                            <field name="connection_id" string="Page connection" readonly="id"/>
+                            <field name="form_id"/>
+                            <field name="submission_id"/>
+                            <field name="company_id" readonly="id"/>
+                        </group>
+                        <group string="Counters">
+                            <field name="received_count"/>
+                            <field name="created_count"/>
+                            <field name="duplicate_count"/>
+                            <field name="failed_count"/>
+                        </group>
+                        <group string="Error details">
+                            <field name="error_code"/>
+                            <field name="sanitized_error_summary"/>
+                        </group>
                     </group>
-                    <group string="Source">
-                        <field name="connection_id" readonly="id"/>
-                        <field name="form_id"/>
-                        <field name="submission_id"/>
-                        <field name="company_id" readonly="id"/>
-                    </group>
-                    <group string="Counters">
-                        <field name="received_count"/>
-                        <field name="created_count"/>
-                        <field name="duplicate_count"/>
-                        <field name="failed_count"/>
-                    </group>
-                    <group string="Error details">
-                        <field name="error_code"/>
-                        <field name="sanitized_error_summary"/>
-                    </group>
-                </group>
-
                 </sheet>
             </form>
         </field>
@@ -60,7 +59,7 @@
                 <field name="status"/>
                 <filter name="focus" string="Failed" domain="[('status', '=', 'failed')]"/>
                 <separator/>
-                <filter name="by_source" string="status" context="{'group_by': 'status'}"/>
+                <filter name="by_source" string="Status" context="{'group_by': 'status'}"/>
             </search>
         </field>
     </record>

@@ -1,6 +1,6 @@
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
-from .policy import Identity, PLATFORM, RECORD_TYPES, routing, validate_ids
+from .policy import Identity, PLATFORM, RECORD_TYPES, routing
 
 
 class LeadForm(Identity, models.Model):
@@ -30,7 +30,6 @@ class LeadForm(Identity, models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
-            validate_ids(vals)
             vals['last_successful_sync'] = False
         return super().create(vals_list)
 
@@ -55,4 +54,3 @@ class LeadForm(Identity, models.Model):
                     rec.configuration_state = 'attention_required'
                 else:
                     rec.configuration_state = 'ready'
-

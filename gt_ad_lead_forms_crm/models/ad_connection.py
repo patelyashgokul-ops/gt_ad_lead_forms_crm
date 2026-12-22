@@ -1,6 +1,8 @@
+import re
+
 from odoo import api, fields, models
-from odoo.exceptions import AccessError
-from .policy import ADMIN, Identity, RECORD_TYPES, routing, validate_ids
+from odoo.exceptions import AccessError, ValidationError
+from .policy import ADMIN, Identity, RECORD_TYPES, routing
 
 
 class Connection(Identity, models.Model):
@@ -40,14 +42,18 @@ class Connection(Identity, models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
-            validate_ids(vals)
             if vals.get('connection_state', 'draft') != 'draft' or 'credential_reference' in vals:
                 raise AccessError('Only verified connections can change status.')
             vals.update(connection_state='draft', last_connection_check=False, last_successful_sync=False)
         return super().create(vals_list)
 
+    @api.constrains('graph_api_version')
+    def _version_format(self):
+        for rec in self:
+            if rec.graph_api_version and not re.fullmatch(r'v[0-9]{1,3}\.[0-9]{1,2}', rec.graph_api_version):
+                raise ValidationError('Use a version in vN.N format.')
+
     @api.constrains('default_team_id', 'default_user_id', 'company_id')
     def _routing(self):
         for rec in self:
             routing(rec.company_id, rec.default_team_id, rec.default_user_id)
-

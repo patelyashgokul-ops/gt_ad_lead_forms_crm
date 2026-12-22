@@ -59,5 +59,3 @@ class RestrictedExport:
 
     def _export_rows(self, fields, *, _is_toplevel_call=True):
         raise AccessError('Export of enquiry data is disabled.')
-
-

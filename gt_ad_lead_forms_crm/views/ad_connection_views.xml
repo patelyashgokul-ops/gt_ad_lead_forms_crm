@@ -5,7 +5,7 @@
         <field name="arch" type="xml">
             <list delete="0">
                 <field name="name"/>
-                <field name="external_page_id" readonly="id"/>
+                <field name="external_page_id" string="Page ID" readonly="id"/>
                 <field name="company_id"/>
                 <field name="connection_state" widget="badge"/>
             </list>
@@ -17,31 +17,30 @@
         <field name="arch" type="xml">
             <form delete="0">
                 <sheet>
-                <group>
-                    <group string="Identity">
-                        <field name="name"/>
-                        <field name="company_id" readonly="id"/>
-                        <field name="provider"/>
-                        <field name="active"/>
+                    <group>
+                        <group string="Identity">
+                            <field name="name"/>
+                            <field name="company_id" readonly="id"/>
+                            <field name="provider"/>
+                            <field name="active"/>
+                        </group>
+                        <group string="Meta Page">
+                            <field name="external_page_id" string="Page ID" readonly="id"/>
+                            <field name="external_page_name"/>
+                            <field name="graph_api_version" string="Graph API version"/>
+                            <field name="credential_reference"/>
+                        </group>
+                        <group string="Default CRM routing">
+                            <field name="default_team_id"/>
+                            <field name="default_user_id" string="Default salesperson"/>
+                            <field name="default_crm_record_type" string="Default CRM record type"/>
+                        </group>
+                        <group string="Connection health">
+                            <field name="connection_state" widget="badge"/>
+                            <field name="last_connection_check"/>
+                            <field name="last_successful_sync"/>
+                        </group>
                     </group>
-                    <group string="Meta Page">
-                        <field name="external_page_id" readonly="id"/>
-                        <field name="external_page_name"/>
-                        <field name="graph_api_version"/>
-                        <field name="credential_reference"/>
-                    </group>
-                    <group string="Default CRM routing">
-                        <field name="default_team_id"/>
-                        <field name="default_user_id"/>
-                        <field name="default_crm_record_type"/>
-                    </group>
-                    <group string="Connection health">
-                        <field name="connection_state" widget="badge"/>
-                        <field name="last_connection_check"/>
-                        <field name="last_successful_sync"/>
-                    </group>
-                </group>
-
                 </sheet>
             </form>
         </field>
@@ -55,7 +54,7 @@
                 <field name="connection_state"/>
                 <filter name="focus" string="Draft" domain="[('connection_state', '=', 'draft')]"/>
                 <separator/>
-                <filter name="by_source" string="connection state" context="{'group_by': 'connection_state'}"/>
+                <filter name="by_source" string="Connection state" context="{'group_by': 'connection_state'}"/>
             </search>
         </field>
     </record>

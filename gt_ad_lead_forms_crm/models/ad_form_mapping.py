@@ -93,4 +93,3 @@ class Mapping(Identity, models.Model):
             return {'error': 'required', 'type': field.type}
         choices = dict(field._description_selection(self.env)) if field.type == 'selection' else ()
         return convert(field.type, value, choices)
-

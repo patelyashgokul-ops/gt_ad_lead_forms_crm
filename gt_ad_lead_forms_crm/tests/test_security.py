@@ -1,10 +1,22 @@
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import tagged
 from .common import AdCase
 
 
 @tagged('post_install', '-at_install')
 class TestSecurity(AdCase):
+    def test_context_cannot_forge_identity(self):
+        with self.assertRaises(ValidationError):
+            self.page.with_user(self.admin).with_context(default_external_page_id='invalid').create(
+                {'name': 'Bad default'})
+        page = self.page.with_user(self.admin).with_context(default_connection_state='connected').create(
+            {'name': 'Draft only', 'external_page_id': '6677'})
+        self.assertEqual(page.connection_state, 'draft')
+
+    def test_nested_export(self):
+        with self.assertRaises(AccessError):
+            self.lead.with_user(self.owner)._export_rows([['gt_ad_submission_ids', 'external_lead_id']])
+
     def test_015_processing(self):
         with self.assertRaises(AccessError):
             self.sub.with_user(self.manager).with_context(skip_checks=True).processing_state = 'imported'
@@ -72,3 +84,4 @@ class TestSecurity(AdCase):
                 rec.unlink()
         with self.assertRaises(AccessError):
             self.form.with_user(self.manager).unlink()
+

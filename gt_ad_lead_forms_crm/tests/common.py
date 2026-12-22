@@ -47,4 +47,3 @@ class AdCase(TransactionCase):
     @staticmethod
     def mock_http(responses):
         return patch('requests.sessions.Session.request', autospec=True, side_effect=responses)
-

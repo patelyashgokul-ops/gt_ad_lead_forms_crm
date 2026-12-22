@@ -1,6 +1,6 @@
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
-from .policy import Identity, RestrictedExport, PERSONAL, PLATFORM, ERRORS, sanitized, validate_ids
+from .policy import Identity, RestrictedExport, PERSONAL, PLATFORM, ERRORS, sanitized
 
 
 class Submission(Identity, RestrictedExport, models.Model):
@@ -55,12 +55,6 @@ class Submission(Identity, RestrictedExport, models.Model):
         for rec in self:
             rec.last_error_summary = sanitized(rec.last_error_code)
 
-    @api.model_create_multi
-    def create(self, vals_list):
-        for vals in vals_list:
-            validate_ids(vals)
-        return super().create(vals_list)
-
     @api.constrains('form_id', 'crm_lead_id', 'processing_state')
     def _consistent(self):
         for rec in self:
@@ -73,4 +67,3 @@ class Submission(Identity, RestrictedExport, models.Model):
         if any(rec.processing_state == 'erased' for rec in self):
             raise ValidationError('Erased submissions are locked.')
         return super().write(vals)
-

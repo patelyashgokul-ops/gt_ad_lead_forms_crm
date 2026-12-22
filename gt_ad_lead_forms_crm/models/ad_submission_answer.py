@@ -39,5 +39,3 @@ class Answer(Identity, RestrictedExport, models.Model):
                     or any(not isinstance(v, str) or len(v) > 4096 for v in values)
                     or sum(map(len, values)) > 16384):
                 raise ValidationError('Invalid answer or erased submission.')
-
-
