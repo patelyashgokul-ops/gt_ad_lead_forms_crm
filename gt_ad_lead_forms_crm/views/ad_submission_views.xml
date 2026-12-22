@@ -58,7 +58,7 @@
                         <group string="Acquisition">
                             <field name="form_snapshot"/>
                             <field name="campaign_name"/>
-                            <field name="adset_name"/>
+                            <field name="adset_name" string="Ad set name"/>
                             <field name="ad_name"/>
                             <field name="traffic"/>
                             <field name="metadata_state"/>

@@ -13,7 +13,7 @@
                 <field name="failed_count"/>
                 <field name="created_count"/>
                 <field name="duplicate_count"/>
-                <field name="issue_count"/>
+                <field name="issue_count" string="Mapping issues"/>
                 <field name="error_code"/>
                 <field name="retry_at"/>
             </list>
@@ -53,7 +53,7 @@
                         <group string="Acquisition">
                             <field name="request_count"/>
                             <field name="page_count"/>
-                            <field name="issue_count"/>
+                            <field name="issue_count" string="Mapping issues"/>
                             <field name="pending_count"/>
                             <field name="excluded_count"/>
                             <field name="window_start"/>

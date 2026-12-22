@@ -9,7 +9,7 @@
                 <field name="platform"/>
                 <field name="configuration_state" widget="badge"/>
                 <field name="sync_enabled"/>
-                <field name="due_at"/>
+                <field name="due_at" string="Next scheduled sync"/>
                 <field name="pending_count"/>
             </list>
         </field>
@@ -55,13 +55,15 @@
                             <field name="interval_minutes"/>
                             <field name="page_limit"/>
                             <field name="pending_count"/>
-                            <field name="due_at"/>
+                            <field name="due_at" string="Next scheduled sync"/>
                             <field name="attempts"/>
                             <field name="paused"/>
-                            <field name="review_keys"/>
-                            <field name="questions"/>
+                            <field name="review_keys" string="Keys to review" invisible="not review_keys"/>
                         </group>
                     </group>
+                    <separator string="Discovered questions"/>
+                    <p class="text-muted">Refresh questions to check the Page and form. Use exact question keys below and review any changes before enabling sync.</p>
+                    <field name="questions" nolabel="1"/>
                     <separator string="Field mappings"/>
                     <field name="mapping_ids" nolabel="1">
                         <list editable="bottom" delete="0">

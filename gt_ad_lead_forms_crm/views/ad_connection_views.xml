@@ -8,7 +8,7 @@
                 <field name="external_page_id" string="Page ID" readonly="id"/>
                 <field name="company_id"/>
                 <field name="connection_state" widget="badge"/>
-                <field name="problem"/>
+                <field name="problem" string="Action required"/>
             </list>
         </field>
     </record>
@@ -46,17 +46,17 @@
                             <field name="last_connection_check"/>
                             <field name="last_successful_sync"/>
                         </group>
-                        <group string="Acquisition">
+                        <group string="Acquisition" colspan="2">
                             <field name="credential_status"/>
-                            <field name="page_ok"/>
-                            <field name="forms_ok"/>
-                            <field name="leads_ok"/>
-                            <field name="ads_ok"/>
+                            <field name="page_ok" string="Page verified"/>
+                            <field name="forms_ok" string="Form discovery verified"/>
+                            <field name="leads_ok" string="Lead access verified"/>
+                            <field name="ads_ok" string="Ad identifiers received"/>
                             <field name="page_verified_at"/>
                             <field name="retry_at"/>
-                            <field name="problem"/>
-                            <field name="connect_seconds"/>
-                            <field name="read_seconds"/>
+                            <field name="problem" string="Action required"/>
+                            <field name="connect_seconds" string="Connect timeout (s)"/>
+                            <field name="read_seconds" string="Read timeout (s)"/>
                         </group>
                     </group>
                 </sheet>

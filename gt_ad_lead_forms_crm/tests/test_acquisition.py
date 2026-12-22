@@ -235,7 +235,9 @@ class TestAcquisition(AdCase):
         self.assertEqual(before, self.lead.search_count([]))
 
     def test_035_text(self):
-        self.assertIn('<script>', self.sub.with_user(self.manager).action_preview()['context']['default_result'])
+        html = self.sub.with_user(self.manager).action_preview()['context']['default_result']
+        self.assertNotIn('<script>', html)
+        self.assertIn('&lt;script&gt;', html)
 
     def test_036_facebook(self):
         self.enable()

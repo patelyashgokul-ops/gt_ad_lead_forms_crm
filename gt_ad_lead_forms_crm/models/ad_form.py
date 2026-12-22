@@ -16,7 +16,7 @@ class LeadForm(Identity, models.Model):
     connection_id = fields.Many2one('gt.ad.connection', required=True, ondelete='restrict', check_company=True)
     company_id = fields.Many2one(related='connection_id.company_id', store=True, precompute=True, required=True)
     external_form_id = fields.Char(required=True)
-    external_form_name = fields.Char()
+    external_form_name = fields.Char(readonly=True)
     platform = fields.Selection(PLATFORM, default='unknown', required=True)
     mapping_ids = fields.One2many('gt.ad.form.mapping', 'form_id')
     routing_override = fields.Boolean()
@@ -139,17 +139,37 @@ class LeadForm(Identity, models.Model):
 
 def preview(form, answers):
     import json
+    from markupsafe import Markup
+
     ready, rows = sync.evaluate(form, answers)
+    columns = ('source', 'original', 'destination', 'converted', 'status', 'message')
+    titles = ('Question key', 'Original answers', 'CRM field', 'Converted value', 'Status', 'Validation')
+
+    def display(value):
+        if value is None:
+            return '—'
+        if isinstance(value, list):
+            return json.dumps(value, ensure_ascii=False)
+        return str(value)
+
+    headings = Markup('').join(Markup('<th>{}</th>').format(t) for t in titles)
+    body = Markup('').join(
+        Markup('<tr>{}</tr>').format(Markup('').join(
+            Markup('<td class="text-break">{}</td>').format(display(row[key])) for key in columns
+        )) for row in rows
+    )
+    result = Markup('<table class="table table-striped"><thead><tr>{}</tr></thead>'
+                    '<tbody>{}</tbody></table>').format(headings, body)
     return dict(type='ir.actions.act_window', name='Mapping ready' if ready else 'Review mappings',
                 res_model='gt.ad.preview', views=[(False, 'form')], target='new',
-                context={'default_result': json.dumps(rows, ensure_ascii=False, default=str, indent=2)})
+                context={'default_result': str(result)})
 
 
 class Preview(models.TransientModel):
     _name = 'gt.ad.preview'
     _description = 'Unsaved mapping preview'
 
-    result = fields.Text(readonly=True, exportable=False)
+    result = fields.Html(readonly=True, exportable=False, sanitize=True)
 
     @api.model_create_multi
     def create(self, vals_list):
