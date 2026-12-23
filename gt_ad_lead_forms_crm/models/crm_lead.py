@@ -36,11 +36,11 @@ class Lead(models.Model):
                 raise ValidationError('Linked enquiries require the original company.')
 
 
-    gt_ad_origin = fields.Char(compute='_origin', groups=PERSONAL)
-    gt_ad_platform = fields.Char(compute='_origin', groups=PERSONAL)
+    gt_ad_origin = fields.Char(compute='_compute_ad_origin', groups=PERSONAL)
+    gt_ad_platform = fields.Char(compute='_compute_ad_origin', groups=PERSONAL)
 
     @api.depends('gt_ad_primary_submission_id')
-    def _origin(self):
+    def _compute_ad_origin(self):
         for lead in self:
             primary = lead.gt_ad_primary_submission_id
             lead.gt_ad_origin = 'Meta' if primary else 'Native CRM'
@@ -94,4 +94,5 @@ class Lead(models.Model):
             subs.flush_recordset(['attribution_role'])
             subs.write({'crm_lead_id': self.id})
         return super()._merge_dependences(opportunities)
+
 

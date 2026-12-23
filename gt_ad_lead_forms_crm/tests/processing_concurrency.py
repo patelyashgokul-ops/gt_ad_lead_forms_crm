@@ -60,11 +60,13 @@ def exercise(env):
             outcomes = sorted(pool.map(worker, ids))
         print('race', outcomes)
         assert outcomes == ['first','stale' if review else 'retried']
+        env.cr.rollback()
         env.invalidate_all()
 
     one = add(1, token+'a')
     race([one,one])
     first = env['gt.ad.submission'].browse(one)
+    print(first.processing_state, first.last_error_code, first.decision_ids.ids)
     assert first.processing_state == 'imported' and len(first.decision_ids) == 1, first.last_error_code
     print('P3-063 PASS')
     a,b = add(2,token+'b'),add(3,token+'b')
@@ -84,3 +86,4 @@ def exercise(env):
     race([c,d])
     assert sorted(first.browse([c,d]).mapped('processing_state')) == ['duplicate_review','imported']
     print('P3-065 PASS')
+

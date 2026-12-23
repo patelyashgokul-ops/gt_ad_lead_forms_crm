@@ -154,9 +154,11 @@ class TestProcessing(AdCase):
     def test_history(self):
         a = self.enquiry(601)
         lead = a.crm_lead_id
+        initial = lead.stage_id
         lead.action_set_won()
         self.assertEqual(self.enquiry(602).processing_state, 'duplicate_review')
         self.assertEqual(lead.won_status, 'won')
+        lead.stage_id = initial
         lead.action_set_lost()
         self.assertEqual(self.enquiry(603).processing_state, 'duplicate_review')
         self.assertFalse(lead.active)
@@ -286,3 +288,4 @@ class TestProcessing(AdCase):
         self.assertEqual(len((a|b).crm_lead_id),2)
         self.assertEqual((a|b).mapped('attribution_role'), ['primary','primary'])
         self.assertFalse((a|b).decision_ids.filtered('correlation'))
+

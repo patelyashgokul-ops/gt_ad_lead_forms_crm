@@ -243,7 +243,7 @@ class Review(RestrictedExport, models.TransientModel):
         values, matches, leads, _ = data
         sub.env.flush_all()
         sub.env.cr.execute("""
-            SELECT id, xmin::text FROM crm_lead WHERE id=ANY(%s) ORDER BY id
+            SELECT id, xmin::text, name, email_from, phone, stage_id, active, user_id, team_id FROM crm_lead WHERE id=ANY(%s) ORDER BY id
         """, (leads.ids,))
         versions = sub.env.cr.fetchall()
         history = sub.env['gt.ad.submission'].sudo().search([('crm_lead_id','in',leads.ids)], order='id')
@@ -251,7 +251,7 @@ class Review(RestrictedExport, models.TransientModel):
                             sub.form_id.write_date, sub.connection_id.write_date)).encode()).hexdigest()
 
     def _open(self, sub, data):
-        return super().create(dict(submission_id=sub.id, snapshot=self._version(sub, data)))
+        return super(Review, self.sudo()).create(dict(submission_id=sub.id, snapshot=self._version(sub, data)))
 
     @api.depends('submission_id')
     def _display_review(self):
@@ -300,3 +300,4 @@ class Review(RestrictedExport, models.TransientModel):
         except Exception:
             raise UserError('Review could not be saved. Check mapping, routing and CRM permissions.') from None
         return {'type': 'ir.actions.act_window_close'}
+
