@@ -50,6 +50,19 @@ def exercise(env):
     assert not model.search([('external_lead_id','=',key)])
     env.cr.rollback()
     print('GET verified, unsigned POST rejected, zero events')
+    from http.client import HTTPConnection
+    for oversized in (False, True):
+        client = HTTPConnection('127.0.0.1', 18258, timeout=10)
+        client.putrequest('POST', url.split('18258')[1], skip_host=True)
+        client.putheader('Host', HOST)
+        client.putheader('Content-Type', 'application/json')
+        client.putheader('Content-Length', str(webhook.MAX_BODY + 1 if oversized else len(raw)))
+        for _ in range(2):
+            client.putheader('X-Hub-Signature-256', signature(raw))
+        client.endheaders(None if oversized else raw)
+        assert client.getresponse().status == (413 if oversized else 403)
+        client.close()
+    print('Duplicate header 403, oversized Content-Length 413')
     headers['X-Hub-Signature-256'] = signature(raw)
 
     def deliver(_):
@@ -60,6 +73,7 @@ def exercise(env):
     with ThreadPoolExecutor(2) as pool:
         codes = list(pool.map(deliver, range(10)))
     assert codes == [200]*10, codes
+    env.cr.rollback()  # Observe commits in a fresh repeatable-read snapshot.
     event = model.search([('external_lead_id','=',key)])
     assert len(event) == 1 and event.deliveries == 10 and not event.submission_id
     print('10 concurrent HTTP deliveries, 1 committed event, no synchronous submission')
@@ -120,6 +134,7 @@ def exercise(env):
             raise AssertionError('Stale snapshot allowed')
     assert deliver(0) == 200
     env.cr.rollback()
+    env.invalidate_all()
     event._work()
     assert event.state == 'suppressed' and not event.submission_id.answer_ids
     print('Stale writer rejected, signed replay suppressed, zero restored answers')
