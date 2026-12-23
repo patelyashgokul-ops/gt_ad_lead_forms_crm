@@ -143,12 +143,12 @@
         <field name="model">gt.ad.review</field>
         <field name="arch" type="xml">
             <form string="Review enquiry">
-                <group><group string="Incoming enquiry"><field name="incoming" nolabel="1"/></group>
-                <group string="CRM matches"><field name="candidates" nolabel="1"/></group></group>
+                <group><group string="Incoming enquiry"><field name="incoming" nolabel="1" colspan="2" class="w-100"/></group>
+                <group string="CRM matches"><field name="candidates" nolabel="1" colspan="2" class="w-100"/></group></group>
                 <group>
                     <field name="candidate_ids" invisible="1"/>
-                    <field name="choice" widget="radio"/>
-                    <field name="target_id" domain="[('id','in',candidate_ids)]" context="{'active_test':False}" options="{'no_create':True}" invisible="choice != 'link'" required="choice == 'link'"/>
+                    <field name="choice" string="Decision" widget="radio"/>
+                    <field name="target_id" string="Existing deal" domain="[('id','in',candidate_ids)]" context="{'active_test':False}" options="{'no_create':True}" invisible="choice != 'link'" required="choice == 'link'"/>
                     <field name="reason" invisible="choice == 'defer'" required="choice != 'defer'"/>
                 </group>
                 <footer><button name="action_apply" type="object" string="Apply Decision" class="oe_highlight"/><button string="Cancel" special="cancel"/></footer>

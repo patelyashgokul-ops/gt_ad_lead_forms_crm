@@ -317,6 +317,13 @@ class TestProcessing(AdCase):
         with self.assertRaises(AccessError):
             self.env['gt.ad.review'].with_user(self.owner).create(dict(submission_id=b.id))
         self.assertEqual(b.processing_state, 'duplicate_review')
+        with self.assertRaises(UserError):
+            self.lead.with_user(self.owner).write({'gt_ad_primary_submission_id':a.id})
+        with self.assertRaises(UserError):
+            self.lead.with_user(self.owner).create({'name':'Forgery', 'gt_ad_primary_submission_id':a.id})
+        with self.assertRaises(AccessError):
+            b.with_user(self.owner).create({'form_id':self.form.id, 'external_lead_id':'998',
+                'processing_state':'imported', 'crm_lead_id':self.lead.id, 'attribution_role':'primary'})
 
     def test_form_route(self):
         alternate = self.teams.create(dict(name='Other team',company_id=self.a.id,user_id=self.other.id))

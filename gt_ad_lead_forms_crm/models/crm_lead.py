@@ -27,7 +27,7 @@ class Lead(models.Model):
             lead.gt_ad_primary_adset_id = primary.external_adset_id
             lead.gt_ad_primary_ad_id = primary.external_ad_id
 
-    @api.constrains('company_id', 'team_id', 'user_id')
+    @api.constrains('company_id', 'team_id', 'user_id', 'partner_id')
     def _ad_company(self):
         for lead in self:
             # Check only existence, including links invisible to the CRM editor.
@@ -48,6 +48,8 @@ class Lead(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        if any(k.startswith('gt_ad_') for vals in vals_list for k in vals):
+            raise ValidationError('Create the CRM record before reviewing enquiries.')
         leads = super().create(vals_list)
         self.env['gt.ad.identity']._refresh(leads)
         return leads
@@ -56,7 +58,7 @@ class Lead(models.Model):
         if any(k.startswith('gt_ad_') for k in vals):
             raise ValidationError('Enquiry history is managed through duplicate review.')
         result = super().write(vals)
-        if set(vals).intersection(('email_from', 'phone', 'country_id', 'partner_id')):
+        if set(vals).intersection(('email_from', 'phone', 'country_id', 'partner_id', 'company_id', 'user_id', 'team_id')):
             self.env['gt.ad.identity']._refresh(self)
         return result
 
@@ -83,7 +85,10 @@ class Lead(models.Model):
             if primaries and (len(primaries) != len(deals) or any(not s.primary_assigned_at for s in primaries)
                               or any(o.state == 'sale' for o in deals.sudo().order_ids)):
                 raise ValidationError('Keep these deals separate. Their origins or confirmed sales require attribution review.')
-            if any(o.company_id != self.company_id for o in deals.sudo().order_ids):
+            orders = deals.sudo().order_ids
+            if orders and not orders.with_env(self.env).has_access('write'):
+                raise ValidationError('Have an authorized sales manager review related orders before merging.')
+            if any(o.company_id != self.company_id for o in orders):
                 raise ValidationError('Review sales order companies before merging.')
             winner = primaries.sorted(lambda s: (s.primary_assigned_at, s.id))[:1]
             correlation = uuid4().hex

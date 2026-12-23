@@ -1,7 +1,7 @@
 {
     "name": "Ad Lead Forms to CRM",
     "summary": "Configure Meta lead forms and review CRM enquiry attribution",
-    "description": "Company-specific Page routing, safe field mappings and restricted enquiry history. Read-only Meta lead acquisition and mapping validation.",
+    "description": "Company-specific Page routing, safe field mappings and restricted enquiry history. Read-only Meta acquisition, duplicate review and native CRM processing.",
     "version": "20.0.1.0.0",
     "category": "Sales/CRM",
     "author": "Golok Technology",

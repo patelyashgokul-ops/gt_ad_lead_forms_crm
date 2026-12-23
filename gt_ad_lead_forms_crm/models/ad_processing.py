@@ -167,7 +167,10 @@ class Processing(models.Model):
 
     def _accept(self, mapped, email, phone, target=None, reason=False):
         linking = bool(target)
-        if not linking:
+        if linking:
+            # Ensure a concurrent reassignment using an older snapshot retries.
+            self.env['gt.ad.identity']._refresh(target)
+        else:
             route = self._route()
             target = self.env['crm.lead'].sudo(False).with_context(mail_create_nosubscribe=True).create(dict(mapped, **route))
             if (target.company_id != self.company_id or target.team_id.id != route['team_id']
@@ -267,6 +270,11 @@ class Review(RestrictedExport, models.TransientModel):
         raise AccessError('Open a submission to start review.')
 
     def write(self, vals):
+        if vals.get('target_id'):
+            self.check_access('write')
+            for wizard in self:
+                if vals['target_id'] not in wizard.submission_id._inspect()[1]:
+                    raise UserError('Select a current candidate.')
         if set(vals) - {'choice', 'target_id', 'reason'}:
             raise AccessError('Review source is locked.')
         return super().write(vals)
@@ -291,15 +299,15 @@ class Review(RestrictedExport, models.TransientModel):
             sub = authorized(wiz.submission_id)
             values, matches, leads, label = sub._inspect()
             wiz.incoming = '\n'.join([f'{sub.form_id.name} · {sub.platform} · Ad {sub.external_ad_id or "unknown"}',
-                                      str(sub.received_at)] + [f'{k}: {v}' for k,v in values.items()])
+                                      str(sub.received_at)] + [f'{sub.env["crm.lead"]._fields[k].string}: {v}' for k,v in values.items()])
             wiz.candidate_ids = leads
             wiz.candidates = '\n'.join([label] + [
                 f'{lead.name} · {matches[lead.id]} · {lead.won_status} · {lead.stage_id.name or "-"}'
                 f'{" (archived)" if not lead.active else ""}\n'
-                f'{lead.contact_name or "-"} · {lead.email_from or "-"} · {lead.phone or "-"}\n'
+                + ' · '.join(filter(None, (lead.contact_name, lead.email_from, lead.phone))) + '\n'
                 f'{lead.team_id.name or "-"} / {lead.user_id.name or "-"} · '
                 f'Primary {lead.gt_ad_primary_submission_id.external_lead_id or "-"} · '
-                f'{lead.gt_ad_submission_count} enquiries' for lead in leads])
+                f'Enquiries: {lead.gt_ad_submission_count}' for lead in leads])
 
     def action_apply(self):
         self.ensure_one()
@@ -325,7 +333,6 @@ class Review(RestrictedExport, models.TransientModel):
                 raise UserError('Select a current candidate.')
             target = data[2].browse(self.target_id.id)
             target.check_access('write')
-
         else:
             sub.env['crm.lead'].check_access('create')
         try:
