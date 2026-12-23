@@ -28,7 +28,7 @@ def setup(case):
     case.page.webhook_id = app
     case.page._system_update(page_ok=True, leads_ok=True, connection_state='connected',
                              signature=credential(case.page)[1])
-    case.form._system_update(discovered_at=sync.now())
+    case.form._system_update(discovered_at=sync.now(), questions={'email': {'type': 'EMAIL'}})
     case.form.sync_enabled = True
     case.app = app
     case.events = case.env['gt.ad.webhook.event']
@@ -94,7 +94,11 @@ class TestCallback(HttpCase):
         self.assertEqual(self.post(raw+b' ', sig).status_code, 403)
         self.assertEqual(self.post(raw, mime='text/plain').status_code, 415)
         self.assertEqual(self.post(b'{' ).status_code, 400)
-        self.assertEqual(self.post(b' '*1048577).status_code, 413)
+        # Windows may reset an oversized upload after sending the status line.
+        with self.opener.request('POST', self.base_url()+self.path, data=b' '*1048577,
+                                 headers={'Host': HOST, 'Content-Type': 'application/json'},
+                                 stream=True, timeout=12) as oversized:
+            self.assertEqual(oversized.status_code, 413)
         self.assertEqual(self.post(payload(*[change()]*1001)).status_code, 400)
         self.assertEqual(self.post(b'['*50+b']'*50).status_code, 400)
         self.assertFalse(self.events.search([]))
@@ -319,3 +323,4 @@ class TestWebhook(AdCase):
             policy.sudo()._cron_cleanup()
         self.assertEqual(sub.processing_state,'erased')
         self.assertEqual(self.enqueue().state,'suppressed')
+

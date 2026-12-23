@@ -13,11 +13,12 @@ from ..services.meta_client import Failure
 
 
 def _safe_access(record):
-    # Werkzeug logs the complete URL, including challenge credentials.
+    # Exclude callback URLs and headers from Odoo and Werkzeug access logs.
     return 'hub.verify_token' not in record.getMessage().lower() and webhook.PATH not in record.getMessage()
 
 
-logging.getLogger('werkzeug').addFilter(_safe_access)
+for logger in ('odoo.http.server', 'odoo.http.server.headers', 'werkzeug'):
+    logging.getLogger(logger).addFilter(_safe_access)
 
 
 def reply(status, text=''):
@@ -81,3 +82,4 @@ class Callback(http.Controller):
             return reply(503)
         except Exception:
             return reply(503)
+
