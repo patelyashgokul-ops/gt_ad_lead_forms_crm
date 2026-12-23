@@ -324,3 +324,84 @@ class TestWebhook(AdCase):
         self.assertEqual(sub.processing_state,'erased')
         self.assertEqual(self.enqueue().state,'suppressed')
 
+
+    def test_cross_form_delivery(self):
+        self.second._system_update(discovered_at=sync.now(), questions={'email': {}})
+        self.second.sync_enabled = True
+        self.mapping.sudo().create(dict(form_id=self.second.id, source_field_key='email', target_field='email_from'))
+        first = self.enqueue()
+        second = self.enqueue('487', '32')
+        self.run_queue(response(item()), response(lead('486', platform='fb')), response(item('32')),
+                       response(lead('487', form_id='32', platform='ig')))
+        a, b = first.submission_id, second.submission_id
+        self.assertEqual((a.platform, b.platform, b.processing_state), ('facebook','instagram','duplicate_review'))
+        wizard = self.env['gt.ad.review'].with_user(self.owner).browse(b.with_user(self.owner).action_review()['res_id'])
+        wizard.write(dict(choice='link', target_id=a.crm_lead_id.id, reason='same'))
+        wizard.action_apply()
+        self.assertEqual(b.crm_lead_id,a.crm_lead_id)
+        self.assertEqual((a.attribution_role,b.attribution_role),('primary','assisted'))
+        self.assertEqual(len(a.crm_lead_id.gt_ad_submission_ids),2)
+        self.assertEqual(self.run_queue(),0)
+
+    def test_two_companies(self):
+        app = self.app.create(dict(name='B',company_id=self.b.id,external_app_id='487',enabled=True))
+        secret, token = webhook.keys(app)
+        page = self.page.create(dict(name='B',company_id=self.b.id,external_page_id='48',webhook_id=app.id))
+        os.environ.update({secret:SECRET+'2',token:TOKEN+'2',page.credential_reference:'TEST_PAGE_B'})
+        app._verify(webhook.credentials(app)[2])
+        page._system_update(signature=credential(page)[1],page_ok=True,leads_ok=True,connection_state='connected')
+        form = self.form.create(dict(connection_id=page.id,name='B',external_form_id='81',sync_enabled=True))
+        form._system_update(discovered_at=sync.now())
+        self.app._accept([('48','81','482')])
+        self.assertFalse(self.events.search([('external_lead_id','=','482')]))
+        app._accept([('48','81','482')])
+        b = self.events.search([('external_lead_id','=','482')])
+        a = self.enqueue()
+        self.assertEqual((a.company_id,b.company_id),(self.a,self.b))
+        restricted = b.with_user(self.manager)
+        domain = [('id','=',b.id)]
+        self.assertFalse(restricted.search(domain))
+        self.assertFalse(restricted.search_count(domain))
+        self.assertEqual(restricted._read_group(domain,[],['__count']),[(0,)])
+        for action in (lambda: restricted.read(['state']), restricted.action_cancel):
+            with self.assertRaises(AccessError):
+                action()
+        self.run_queue(response({},503),response(item()),response(lead('486')))
+        self.assertEqual((b.state,a.state),('retry','completed'))
+        with self.assertRaises(AccessError):
+            self.env['gt.ad.submission'].create(dict(form_id=form.id,external_lead_id='777')).with_user(
+                self.admin).action_erasure()
+
+    def test_configuration_recovery(self):
+        event = self.enqueue(form='32')
+        self.assertEqual(event.state,'waiting')
+        self.second._system_update(discovered_at=sync.now())
+        self.second.sync_enabled=True
+        event.with_user(self.manager).action_retry()
+        self.run_queue(response(item('32')),response(lead('486',form_id='32')))
+        self.assertEqual((event.state,event.submission_id.last_error_code),('completed','mapping_invalid'))
+        self.assertEqual(self.run_queue(),0)
+        self.assertEqual(event.attempts,1)
+
+    def test_inactive_and_rotation(self):
+        event = self.enqueue()
+        self.page.active=False
+        self.assertEqual(self.run_queue(),0)
+        self.assertEqual(event.state,'waiting')
+        self.assertFalse(self.page.subscription_checked)
+        with self.assertRaises(AccessError):
+            self.app.with_user(self.admin).write({'endpoint_key':'0'*48})
+        with self.assertRaises(AccessError):
+            self.app.with_user(self.admin).write({'verified_at':sync.now()})
+        self.assertTrue(self.app.with_user(self.admin).health)
+
+    def test_ineligible_erasure_and_policy(self):
+        self.assertFalse(self.env['gt.ad.retention'].search([]))
+        self.assertTrue(self.sub.answer_ids)
+        self.env['gt.ad.retention'].create(dict(company_id=self.b.id,enabled=True,answer_days=1))
+        self.env['gt.ad.retention']._cron_cleanup()
+        self.assertTrue(self.sub.answer_ids)
+        self.sub._erase('request')
+        with self.assertRaises(Failure), self.mock_http([]):
+            sync.single(self.form,self.sub.external_lead_id)
+
