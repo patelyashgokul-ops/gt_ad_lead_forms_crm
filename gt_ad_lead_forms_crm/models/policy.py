@@ -66,6 +66,7 @@ def routing(company, team, user):
 
 
 class Identity:
+    __slots__ = ()
     _fixed = ()
     _managed = ()
 
@@ -91,8 +92,10 @@ class Identity:
 
 
 class RestrictedExport:
+    __slots__ = ()
     def export_data(self, fields_to_export):
         raise AccessError('Export of enquiry data is disabled.')
 
     def _export_rows(self, fields, *, _is_toplevel_call=True):
         raise AccessError('Export of enquiry data is disabled.')
+
