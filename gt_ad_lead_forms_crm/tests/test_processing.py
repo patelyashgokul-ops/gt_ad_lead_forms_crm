@@ -239,6 +239,20 @@ class TestProcessing(AdCase):
             self.assertNotIn(EMAIL, sub.last_error_summary)
             self.assertFalse(sub.crm_lead_id or sub.decision_ids)
             self.assertEqual(self.lead.search_count([]), count)
+        original = type(sub).write
+
+        def reject_primary(records, values):
+            result = original(records, values)
+            if values.get('attribution_role') == 'primary':
+                records.flush_recordset()
+                raise UserError('Simulated failure after attribution')
+            return result
+
+        with patch.object(type(sub), 'write', reject_primary):
+            sub.action_process()
+        self.assertEqual(sub.processing_state, 'failed')
+        self.assertFalse(sub.crm_lead_id or sub.decision_ids or sub.primary_assigned_at)
+        self.assertEqual(self.lead.search_count([]), count)
         sub.action_process()
         self.assertEqual(sub.processing_state, 'imported')
 
