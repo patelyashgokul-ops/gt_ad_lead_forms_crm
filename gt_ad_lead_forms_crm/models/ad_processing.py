@@ -42,6 +42,20 @@ class Processing(models.Model):
     candidate_count = fields.Integer(compute='_review_data', groups=MANAGER)
     contact_summary = fields.Char(compute='_review_data', groups=MANAGER, exportable=False)
 
+    review_filter = fields.Char(compute='_review_data', search='_search_review_filter', groups=MANAGER)
+
+    @api.model
+    def _search_review_filter(self, operator, value):
+        if operator != 'in':
+            return NotImplemented
+        if not self.env.su and not self.env.user.has_group(MANAGER):
+            raise AccessError('Integration manager access required.')
+        # Check access per candidate as this reader, including on search_count.
+        pending = self.search([('processing_state', '=', 'duplicate_review')], limit=251)
+        if len(pending) > 250:
+            raise UserError('More than 250 reviews are open. Use the review list without evidence filters.')
+        return [('id', 'in', [s.id for s in pending if set(s.review_filter.split()) & set(value)])]
+
     def _record_decision(self, action, target, role, reason=False, correlation=False):
         self.env['gt.ad.decision'].sudo().create(dict(
             submission_id=self.id, actor_id=self.env.uid, decision=action, reason=reason,
@@ -132,12 +146,21 @@ class Processing(models.Model):
     def _review_data(self):
         for sub in self:
             sub.evidence = sub.contact_summary = False
+            sub.review_filter = '-'
             sub.candidate_count = 0
             if sub.processing_state == 'duplicate_review':
                 try:
                     values, matches, _, label = sub._inspect()
                     sub.evidence = label
                     sub.candidate_count = len(matches)
+                    tags = set(matches.values())
+                    if 'Both' in tags:
+                        tags.update(('Email', 'Phone'))
+                    if label == 'Conflicting identity':
+                        tags.add('Conflict')
+                    if len(matches) > 1:
+                        tags.add('Multiple')
+                    sub.review_filter = ' '.join(sorted(tags)) or '-'
                     sub.contact_summary = ' / '.join(values[k] for k in ('contact_name','email_from','phone') if values.get(k))
                 except UserError:
                     sub.evidence = 'Authorized review required'

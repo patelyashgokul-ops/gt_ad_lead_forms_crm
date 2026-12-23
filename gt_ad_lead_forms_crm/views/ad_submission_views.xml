@@ -100,6 +100,12 @@
                 <field name="processing_state"/>
                 <filter name="awaiting" string="Awaiting Review" domain="[('processing_state','=','duplicate_review')]"/>
                 <filter name="reviewed" string="Reviewed" domain="[('duplicate_resolution','in',['linked_existing','separate_enquiry'])]"/>
+                <separator/>
+                <filter name="match_Email" string="Email Match" groups="gt_ad_lead_forms_crm.group_manager" domain="[('review_filter','in',['Email'])]"/>
+                <filter name="match_Phone" string="Phone Match" groups="gt_ad_lead_forms_crm.group_manager" domain="[('review_filter','in',['Phone'])]"/>
+                <filter name="match_Conflict" string="Conflicting Identity" groups="gt_ad_lead_forms_crm.group_manager" domain="[('review_filter','in',['Conflict'])]"/>
+                <filter name="match_Multiple" string="Multiple Candidates" groups="gt_ad_lead_forms_crm.group_manager" domain="[('review_filter','in',['Multiple'])]"/>
+                <separator/>
                 <filter name="focus" string="Failed" domain="[('processing_state', '=', 'failed')]"/>
                 <separator/>
                 <filter name="by_source" string="Processing state" context="{'group_by': 'processing_state'}"/>

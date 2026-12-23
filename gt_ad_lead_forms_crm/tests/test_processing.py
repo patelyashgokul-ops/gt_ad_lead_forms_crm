@@ -104,6 +104,8 @@ class TestProcessing(AdCase):
         c = self.enquiry(203, EMAIL, PHONE, self.second)
         self.assertEqual(c.evidence, 'Conflicting identity')
         self.assertEqual(c.candidate_count, 2)
+        for tag in ('Email','Phone','Conflict','Multiple'):
+            self.assertIn(c.id, self.sub.with_user(self.owner).search([('review_filter','in',[tag])]).ids)
         self.wizard(c, action='defer').action_apply()
         self.assertFalse(c.crm_lead_id)
         self.assertEqual(c.processing_state, 'duplicate_review')
