@@ -1,6 +1,7 @@
 import secrets
 import time
 from collections import Counter
+from datetime import timedelta
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
@@ -140,10 +141,12 @@ class Page(models.Model):
     subscription_result = fields.Char(readonly=True)
     subscription = fields.Char(compute='_subscription')
 
-
     def _current_token(self):
         try:
-            return self.sudo().signature == credential(self)[1]
+            token, fingerprint = credential(self)
+            app = self.sudo().webhook_id
+            return bool(app and self.sudo().signature == fingerprint
+                        and token.encode() not in webhook.credentials(app)[:2])
         except Failure:
             return False
 
@@ -168,7 +171,7 @@ class Page(models.Model):
     def action_subscription(self):
         page = sync.authorized(self, ADMIN)
         sync.guard(page, 'subscription', None)
-        if not page.webhook_id or not page.webhook_id._verified():
+        if not page.webhook_id or not page.webhook_id._verified() or not page._current_token():
             raise UserError('Select the Meta App and verify its callback first.')
         try:
             graph = sync.verified(page, time.monotonic() + 15)
@@ -186,7 +189,6 @@ class Page(models.Model):
         except Failure as exc:
             result = sanitized(exc.code)
             if exc.delay:
-                from datetime import timedelta
                 page._system_update(retry_at=sync.now() + timedelta(seconds=exc.delay))
         page._system_update(subscription_checked=sync.now(), subscription_result=result)
         return sync.notice(result, not result.startswith('Page leadgen'))

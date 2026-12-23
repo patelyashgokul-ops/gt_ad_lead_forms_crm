@@ -68,7 +68,7 @@ class LeadForm(Identity, models.Model):
     questions = fields.Json(readonly=True)
     discovered_at = fields.Datetime(readonly=True)
     review_keys = fields.Json(readonly=True)
-    sync_enabled = fields.Boolean(string='Enable manual and scheduled sync', copy=False)
+    sync_enabled = fields.Boolean(string='Enable polling and webhook acquisition', copy=False)
     coverage_gap = fields.Datetime(readonly=True, string="Unverified coverage from")
     history_days = fields.Integer(default=7, required=True)
     overlap_minutes = fields.Integer(default=60, required=True)

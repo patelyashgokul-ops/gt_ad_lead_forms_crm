@@ -148,16 +148,18 @@ class Event(RestrictedExport, models.Model):
         deadline = time.monotonic() + 45
         self.env.flush_all()
         self.env.cr.execute("""
-            WITH due AS (
-                SELECT e.id, e.connection_id, e.company_id,
+            WITH activity AS (
+                SELECT connection_id, max(attempted_at) AS last_attempt
+                  FROM gt_ad_webhook_event GROUP BY connection_id
+            ), due AS (
+                SELECT e.id, e.connection_id,
                        row_number() OVER (PARTITION BY e.connection_id ORDER BY e.id) AS turn
                 FROM gt_ad_webhook_event e JOIN gt_ad_connection p ON p.id=e.connection_id
                 WHERE e.state IN ('pending','retry') AND (e.next_attempt IS NULL OR e.next_attempt<=%s)
                   AND (p.retry_at IS NULL OR p.retry_at<=%s)
             )
-            SELECT id FROM due ORDER BY turn,
-              (SELECT max(attempted_at) FROM gt_ad_webhook_event h WHERE h.connection_id=due.connection_id)
-              NULLS FIRST, id LIMIT 20
+            SELECT due.id FROM due JOIN activity USING (connection_id)
+            ORDER BY turn, last_attempt NULLS FIRST, due.id LIMIT 20
         """, (sync.now(), sync.now()))
         ids = [row[0] for row in self.env.cr.fetchall()]
         for index, key in enumerate(ids):
