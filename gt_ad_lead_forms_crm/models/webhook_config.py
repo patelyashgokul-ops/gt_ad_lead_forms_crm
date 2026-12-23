@@ -37,7 +37,7 @@ class WebhookConfig(Identity, RestrictedExport, models.Model):
         values = super()._prepare_create_values(vals_list)
         for vals in values:
             vals['endpoint_key'] = secrets.token_hex(24)
-            if not vals.get('external_app_id', '').lstrip('0') or vals['external_app_id'].startswith('0'):
+            if not vals.get('external_app_id') or vals['external_app_id'].startswith('0'):
                 raise ValidationError('Enter a positive canonical App ID without leading zeros.')
         return values
 
@@ -48,6 +48,8 @@ class WebhookConfig(Identity, RestrictedExport, models.Model):
         return result
 
     def _verify(self, fingerprint):
+        if self.verification_key != fingerprint:
+            self.connection_ids._system_update(subscription_checked=False, subscription_result=False)
         self._system_update(verification_key=fingerprint, verified_at=sync.now())
 
     def _verified(self, fingerprint=None):
@@ -66,7 +68,10 @@ class WebhookConfig(Identity, RestrictedExport, models.Model):
             counts = dict(events._read_group(domain, ['state'], ['__count']))
             oldest = events.search(domain + [('state', '=', 'pending')], order='id', limit=1)
             latest = events.search(domain + [('state', '=', 'completed')], order='completed_at desc', limit=1)
-            app.queue_summary = ('Pending %d • Retry %d • Configuration %d • Failed %d\n'
+            totals = events._read_group(domain, [], ['__count', 'deliveries:sum'])[0]
+            deliveries = totals[1] or 0
+            app.queue_summary = (f'Retained events {totals[0]} • Deliveries {deliveries} • Repeats {deliveries-totals[0]} • '
+                                 f'Erased {counts.get("suppressed", 0)}\nPending %d • Retry %d • Configuration %d • Failed %d\n'
                                  'Oldest pending (UTC) %s • Last retained acquisition (UTC) %s') % (
                 *(counts.get(k, 0) for k in ('pending', 'retry', 'waiting', 'failed')),
                 oldest.received_at or '—', latest.completed_at or '—')
@@ -91,7 +96,7 @@ class WebhookConfig(Identity, RestrictedExport, models.Model):
         allowed = {p.external_page_id: p for p in pages if p._current_token()}
         forms = self.env['gt.ad.form'].search([
             ('connection_id', 'in', pages.ids), ('external_form_id', 'in', list({f for _, f, _ in notifications})),
-            ('sync_enabled', '=', True), ('discovered_at', '!=', False)])
+            ('sync_enabled', '=', True), ('discovered_at', '!=', False)], limit=1000)
         ready = {(f.connection_id.id, f.external_form_id) for f in forms}
         model = self.env['gt.ad.webhook.event']
         ids = list({lead for _, _, lead in notifications})
@@ -144,8 +149,9 @@ class Page(models.Model):
 
     def _subscription(self):
         for page in self:
-            page.subscription = (page.subscription_result if page._current_token() and page.subscription_result
-                                 else 'Check subscription')
+            app = page.sudo().webhook_id
+            current = app and app._verified() and page._current_token()
+            page.subscription = page.subscription_result if current and page.subscription_result else 'Check subscription'
 
     @api.constrains('webhook_id', 'company_id')
     def _app_owner(self):
@@ -162,8 +168,8 @@ class Page(models.Model):
     def action_subscription(self):
         page = sync.authorized(self, ADMIN)
         sync.guard(page, 'subscription', None)
-        if not page.webhook_id:
-            raise UserError('Select a Meta App first.')
+        if not page.webhook_id or not page.webhook_id._verified():
+            raise UserError('Select the Meta App and verify its callback first.')
         try:
             graph = sync.verified(page, time.monotonic() + 15)
             after = None

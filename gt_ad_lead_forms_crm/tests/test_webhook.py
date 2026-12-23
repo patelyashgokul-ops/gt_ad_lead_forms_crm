@@ -74,7 +74,7 @@ class TestCallback(HttpCase):
             self.assertNotIn(TOKEN, res.text)
         self.assertEqual(self.get(**{'hub.verify_token': None}).status_code, 403)
         self.assertEqual(self.get().text, '00079')
-        self.assertFalse(self.events.search([]))
+        self.assertFalse(self.events.search([('config_id','=',self.app.id)]))
         self.assertFalse(self.env['gt.ad.submission'].search([('form_id', '=', self.form.id)]))
         self.assertEqual(self.url_open(self.path, method='PUT', headers={'Connection': 'close', 'Host': HOST}).status_code, 405)
         with patch('odoo.addons.gt_ad_lead_forms_crm.controllers.meta_webhook.db_list', return_value=['a','b']):
@@ -101,7 +101,7 @@ class TestCallback(HttpCase):
             webhook.parse(b' '*1048577)
         self.assertEqual(self.post(payload(*[change()]*1001)).status_code, 400)
         self.assertEqual(self.post(b'['*50+b']'*50).status_code, 400)
-        self.assertFalse(self.events.search([]))
+        self.assertFalse(self.events.search([('config_id','=',self.app.id)]))
         with patch.object(type(self.events), 'create', side_effect=RuntimeError('private')):
             res = self.post(raw)
             self.assertEqual(res.status_code, 503)
@@ -111,7 +111,7 @@ class TestCallback(HttpCase):
                 self.assertEqual(self.post(raw).status_code, 200)
             fetch.assert_not_called()
         self.env.invalidate_all()
-        event = self.events.search([])
+        event = self.events.search([('config_id','=',self.app.id)])
         self.assertEqual((len(event), event.deliveries, event.state), (1, 10, 'pending'))
         self.assertFalse(event.submission_id)
         self.assertFalse(self.env['gt.ad.submission'].search([('external_lead_id', '=', '486')]))
@@ -193,7 +193,7 @@ class TestWebhook(AdCase):
 
     def test_source(self):
         self.app._accept([('99','31','486')])
-        self.assertFalse(self.events.search([]))
+        self.assertFalse(self.events.search([('config_id','=',self.app.id)]))
         event = self.enqueue(form='43')
         self.assertEqual(event.state, 'waiting')
         with self.assertRaises(UserError):
@@ -285,6 +285,9 @@ class TestWebhook(AdCase):
         self.assertFalse(sub.answer_ids)
         self.assertFalse(self.env['gt.ad.identity'].search([('submission_id','=',sub.id)]))
         self.assertEqual(event.state,'suppressed')
+        for user in (self.analyst, self.other):
+            with self.assertRaises(AccessError):
+                sub.with_user(user).read(['external_lead_id'])
         self.assertTrue(deal.exists())
         self.assertEqual(self.env['sale.order'].search_count([]),orders)
         self.enqueue()

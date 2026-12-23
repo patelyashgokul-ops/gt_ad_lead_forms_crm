@@ -43,7 +43,10 @@ class Lead(models.Model):
     def _compute_ad_origin(self):
         for lead in self:
             primary = lead.gt_ad_primary_submission_id
-            lead.gt_ad_origin = 'Meta' if primary else 'Native CRM'
+            hidden = not primary and self.env['gt.ad.submission'].sudo().search_count([
+                ('crm_lead_id', '=', lead.id), ('processing_state', '=', 'erased'),
+                ('attribution_role', '=', 'primary')], limit=1)
+            lead.gt_ad_origin = 'Meta' if primary or hidden else 'Native CRM'
             lead.gt_ad_platform = primary.platform
 
     @api.model_create_multi
