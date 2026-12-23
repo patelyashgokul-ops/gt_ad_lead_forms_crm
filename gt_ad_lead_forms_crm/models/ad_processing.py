@@ -213,3 +213,90 @@ class Processing(models.Model):
         wiz = sub.env['gt.ad.review']._open(sub, data)
         return dict(type='ir.actions.act_window', res_model=wiz._name, res_id=wiz.id,
                     view_mode='form', target='new', name='Review enquiry')
+
+
+class Review(RestrictedExport, models.TransientModel):
+    _name = 'gt.ad.review'
+    _description = 'Duplicate enquiry review'
+
+    submission_id = fields.Many2one('gt.ad.submission', required=True, readonly=True)
+    snapshot = fields.Char(readonly=True, required=True, groups='base.group_no_one')
+    incoming = fields.Text(compute='_display_review')
+    candidates = fields.Text(compute='_display_review')
+    candidate_ids = fields.Many2many('crm.lead', compute='_display_review')
+    target_id = fields.Many2one('crm.lead')
+    choice = fields.Selection([('link', 'Link to existing deal'), ('separate', 'Create separate deal'),
+                               ('defer', 'Leave pending')], required=True, default='defer')
+    reason = fields.Selection([('same', 'Same requirement'), ('different', 'Different requirement'),
+                               ('shared', 'Shared contact'), ('repeat', 'Repeat purchase')])
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        raise AccessError('Open a submission to start review.')
+
+    def write(self, vals):
+        if set(vals) - {'choice', 'target_id', 'reason'}:
+            raise AccessError('Review source is locked.')
+        return super().write(vals)
+
+    def _version(self, sub, data):
+        values, matches, leads, _ = data
+        sub.env.flush_all()
+        sub.env.cr.execute("""
+            SELECT id, xmin::text FROM crm_lead WHERE id=ANY(%s) ORDER BY id
+        """, (leads.ids,))
+        versions = sub.env.cr.fetchall()
+        history = sub.env['gt.ad.submission'].sudo().search([('crm_lead_id','in',leads.ids)], order='id')
+        return sha256(repr((sub.id, values, matches, versions, history.ids,
+                            sub.form_id.write_date, sub.connection_id.write_date)).encode()).hexdigest()
+
+    def _open(self, sub, data):
+        return super().create(dict(submission_id=sub.id, snapshot=self._version(sub, data)))
+
+    @api.depends('submission_id')
+    def _display_review(self):
+        for wiz in self:
+            sub = authorized(wiz.submission_id)
+            values, matches, leads, label = sub._inspect()
+            wiz.incoming = '\n'.join([f'{sub.form_id.name} · {sub.platform} · Ad {sub.external_ad_id or "unknown"}',
+                                      str(sub.received_at)] + [f'{k}: {v}' for k,v in values.items()])
+            wiz.candidate_ids = leads
+            wiz.candidates = '\n'.join([label] + [
+                f'{lead.name} · {matches[lead.id]} · {lead.won_status} · {lead.stage_id.name or "-"}'
+                f'{" (archived)" if not lead.active else ""}\n'
+                f'{lead.contact_name or "-"} · {lead.email_from or "-"} · {lead.phone or "-"}\n'
+                f'{lead.team_id.name or "-"} / {lead.user_id.name or "-"} · '
+                f'Primary {lead.gt_ad_primary_submission_id.external_lead_id or "-"} · '
+                f'{lead.gt_ad_submission_count} enquiries' for lead in leads])
+
+    def action_apply(self):
+        self.ensure_one()
+        self.check_access('write')
+        sub = authorized(self.submission_id)
+        trusted = sub.sudo()
+        trusted._lock_processing()
+        data = sub._inspect()
+        if self.sudo().snapshot != self._version(sub, data):
+            raise UserError('Review changed. Reopen this enquiry.')
+        if self.choice == 'defer':
+            trusted._record_decision('deferred', trusted.crm_lead_id, 'unassigned')
+            return {'type': 'ir.actions.act_window_close'}
+        if not self.reason:
+            raise UserError('Choose a business reason.')
+        target = None
+        if self.choice == 'link':
+            if self.target_id.id not in data[1]:
+                raise UserError('Select a current candidate.')
+            target = data[2].browse(self.target_id.id)
+            target.check_access('write')
+            self.env.cr.execute('SELECT id FROM crm_lead WHERE id=%s FOR UPDATE', (target.id,))
+        else:
+            sub.env['crm.lead'].check_access('create')
+        try:
+            with self.env.cr.savepoint():
+                trusted._accept(*trusted._prepare_import(), target=target, reason=self.reason)
+        except OperationalError:
+            raise
+        except Exception:
+            raise UserError('Review could not be saved. Check mapping, routing and CRM permissions.') from None
+        return {'type': 'ir.actions.act_window_close'}
