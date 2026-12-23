@@ -4,6 +4,10 @@
         <field name="model">gt.ad.submission</field>
         <field name="arch" type="xml">
             <list create="0" edit="0" delete="0">
+                <header><button type="object" name="action_process" string="Process / Retry" groups="gt_ad_lead_forms_crm.group_manager"/></header>
+                <field name="evidence" optional="show"/>
+                <field name="candidate_count" optional="show"/>
+                <field name="contact_summary" optional="hide"/>
                 <field name="external_lead_id" string="Meta Lead ID"/>
                 <field name="received_at"/>
                 <field name="platform"/>
@@ -24,6 +28,8 @@
         <field name="arch" type="xml">
             <form create="0" edit="0" delete="0">
                 <header>
+                    <button name="action_process" type="object" string="Process / Retry" class="oe_highlight" invisible="processing_state not in ('pending','failed','processing')" groups="gt_ad_lead_forms_crm.group_manager"/>
+                    <button name="action_review" type="object" string="Review Matches" class="oe_highlight" invisible="processing_state != 'duplicate_review'" groups="gt_ad_lead_forms_crm.group_manager"/>
                     <button type="object" name="action_preview" string="Preview Mapping" groups="gt_ad_lead_forms_crm.group_manager"/>
                     <button type="object" name="action_revalidate" string="Revalidate Mapping" groups="gt_ad_lead_forms_crm.group_manager"/>
                 </header>
@@ -40,6 +46,8 @@
                         </group>
                         <group string="Processing">
                             <field name="processing_state" widget="badge"/>
+                            <field name="identity_status"/>
+                            <field name="evidence"/>
                             <field name="processing_attempt_count" string="Attempts"/>
                             <field name="duplicate_resolution"/>
                             <field name="crm_lead_id" string="CRM record"/>
@@ -75,6 +83,9 @@
                             <field name="mapping_status"/>
                         </list>
                     </field>
+                    <field name="decision_ids" readonly="1" groups="gt_ad_lead_forms_crm.group_manager">
+                        <list><field name="create_date"/><field name="actor_id"/><field name="decision"/><field name="reason"/><field name="previous_role"/><field name="resulting_role"/></list>
+                    </field>
                 </sheet>
             </form>
         </field>
@@ -86,6 +97,8 @@
             <search>
                 <field name="external_lead_id" string="Meta Lead ID"/>
                 <field name="processing_state"/>
+                <filter name="awaiting" string="Awaiting Review" domain="[('processing_state','=','duplicate_review')]"/>
+                <filter name="reviewed" string="Reviewed" domain="[('duplicate_resolution','in',['linked_existing','separate_enquiry'])]"/>
                 <filter name="focus" string="Failed" domain="[('processing_state', '=', 'failed')]"/>
                 <separator/>
                 <filter name="by_source" string="Processing state" context="{'group_by': 'processing_state'}"/>
@@ -109,6 +122,30 @@
         <field name="view_mode">list,form</field>
         <field name="help" type="html">
             <p>Received enquiries will appear here after ingestion.</p>
+        </field>
+    </record>
+    <record id="action_review" model="ir.actions.act_window">
+        <field name="name">Duplicate Review</field>
+        <field name="res_model">gt.ad.submission</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_awaiting': 1}</field>
+        <field name="help" type="html"><p>No enquiries awaiting review.</p></field>
+    </record>
+    <record id="review_form" model="ir.ui.view">
+        <field name="name">gt.ad.review.form</field>
+        <field name="model">gt.ad.review</field>
+        <field name="arch" type="xml">
+            <form string="Review enquiry">
+                <group><group string="Incoming enquiry"><field name="incoming" nolabel="1"/></group>
+                <group string="CRM matches"><field name="candidates" nolabel="1"/></group></group>
+                <group>
+                    <field name="candidate_ids" invisible="1"/>
+                    <field name="choice" widget="radio"/>
+                    <field name="target_id" domain="[('id','in',candidate_ids)]" context="{'active_test':False}" options="{'no_create':True}" invisible="choice != 'link'" required="choice == 'link'"/>
+                    <field name="reason" invisible="choice == 'defer'" required="choice != 'defer'"/>
+                </group>
+                <footer><button name="action_apply" type="object" string="Apply Decision" class="oe_highlight"/><button string="Cancel" special="cancel"/></footer>
+            </form>
         </field>
     </record>
 </odoo>

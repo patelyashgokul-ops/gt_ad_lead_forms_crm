@@ -14,6 +14,10 @@ ERRORS = {'permission': 'Permission denied', 'network': 'Network unavailable',
 
 
 ERRORS.update({
+    'mapping_invalid': 'Check required answers and active mappings, then retry.',
+    'routing_invalid': 'Choose an active team and an eligible team member.',
+    'crm_type': 'Review the team pipeline and salesperson Leads setting.',
+    'crm_failed': 'CRM import rolled back. Review CRM configuration and retry.',
     'missing': 'Configure the Page secret and restart workers.',
     'changed': 'Page credential changed. Test the connection again.',
     'auth': 'Replace the revoked or invalid Page token and retest.',

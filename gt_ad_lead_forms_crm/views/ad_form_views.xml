@@ -41,6 +41,7 @@
                             <field name="last_successful_sync"/>
                         </group>
                         <group string="Routing overrides">
+                            <field name="contact_country_id"/>
                             <field name="routing_override"/>
                             <field name="team_id" string="Sales team" invisible="not routing_override"/>
                             <field name="user_id" string="Salesperson" invisible="not routing_override"/>

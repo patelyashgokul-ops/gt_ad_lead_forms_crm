@@ -34,3 +34,64 @@ class Lead(models.Model):
             if self.env['gt.ad.submission'].sudo().search_count([
                     ('crm_lead_id', '=', lead.id), ('company_id', '!=', lead.company_id.id)], limit=1):
                 raise ValidationError('Linked enquiries require the original company.')
+
+
+    gt_ad_origin = fields.Char(compute='_origin', groups=PERSONAL)
+    gt_ad_platform = fields.Char(compute='_origin', groups=PERSONAL)
+
+    @api.depends('gt_ad_primary_submission_id')
+    def _origin(self):
+        for lead in self:
+            primary = lead.gt_ad_primary_submission_id
+            lead.gt_ad_origin = 'Meta' if primary else 'Native CRM'
+            lead.gt_ad_platform = primary.platform
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        leads = super().create(vals_list)
+        self.env['gt.ad.identity']._refresh(leads)
+        return leads
+
+    def write(self, vals):
+        if any(k.startswith('gt_ad_') for k in vals):
+            raise ValidationError('Enquiry history is managed through duplicate review.')
+        result = super().write(vals)
+        if set(vals).intersection(('email_from', 'phone', 'country_id', 'partner_id')):
+            self.env['gt.ad.identity']._refresh(self)
+        return result
+
+    @api.ondelete(at_uninstall=False)
+    def _protect_enquiries(self):
+        if self.env['gt.ad.submission'].sudo().search_count([('crm_lead_id', 'in', self.ids)], limit=1):
+            raise ValidationError('This record has enquiry history. Archive it instead.')
+
+    def _merge_opportunity(self, user_id=False, team_id=False, auto_unlink=True, max_length=5):
+        with self.env.cr.savepoint():
+            return super()._merge_opportunity(user_id, team_id, auto_unlink, max_length)
+
+    def _merge_dependences(self, opportunities):
+        from uuid import uuid4
+
+        deals = self | opportunities
+        subs = self.env['gt.ad.submission'].sudo().search([('crm_lead_id', 'in', deals.ids)])
+        if subs:
+            deals.check_access('write')
+            if any(d.company_id != self.company_id for d in deals):
+                raise ValidationError('Enquiry merges require one company.')
+            self.env['gt.ad.coordination']._acquire(self.company_id)
+            primaries = subs.filtered(lambda s: s.attribution_role == 'primary')
+            if primaries and (len(primaries) != len(deals) or any(not s.primary_assigned_at for s in primaries)
+                              or any(o.state == 'sale' for o in deals.sudo().order_ids)):
+                raise ValidationError('Keep these deals separate. Their origins or confirmed sales require attribution review.')
+            if any(o.company_id != self.company_id for o in deals.sudo().order_ids):
+                raise ValidationError('Review sales order companies before merging.')
+            winner = primaries.sorted(lambda s: (s.primary_assigned_at, s.id))[:1]
+            correlation = uuid4().hex
+            for sub in subs:
+                role = 'primary' if sub == winner else 'assisted'
+                sub._record_decision('merge', self, role, correlation=correlation)
+            (primaries - winner).write({'attribution_role': 'assisted'})
+            subs.flush_recordset(['attribution_role'])
+            subs.write({'crm_lead_id': self.id})
+        return super()._merge_dependences(opportunities)
+

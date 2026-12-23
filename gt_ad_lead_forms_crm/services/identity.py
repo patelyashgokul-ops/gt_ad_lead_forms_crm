@@ -1,6 +1,7 @@
 import re
 
 from odoo.addons.phone_validation.tools.phone_validation import phone_format
+from odoo.exceptions import UserError
 from odoo.tools import email_normalize
 
 
@@ -35,8 +36,11 @@ def phone_key(value, country=None):
         value = '+' + value[2:]
     if not country and not value.startswith('+'):
         return False, 'uncertain'
-    key = phone_format(value, country.code if country else None,
-                       country.phone_code if country else None, 'E164', raise_exception=False)
+    try:
+        key = phone_format(value, country.code if country else None,
+                       country.phone_code if country else None, 'E164', raise_exception=True)
+    except UserError:
+        return False, "invalid"
     if key and re.fullmatch(r'\+[1-9][0-9]{6,14}', key):
         return key, 'valid'
     return False, 'invalid'

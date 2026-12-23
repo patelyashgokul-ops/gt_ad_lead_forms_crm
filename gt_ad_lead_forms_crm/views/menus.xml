@@ -5,4 +5,5 @@
     <menuitem id="menu_form" name="Lead Forms" parent="menu_config" action="action_form" sequence="20"/>
     <menuitem id="menu_submission" name="Submissions" parent="menu_ad" action="action_submission" sequence="10"/>
     <menuitem id="menu_sync_log" name="Synchronization Logs" parent="menu_ad" action="action_sync_log" sequence="20"/>
+    <menuitem id="menu_review" name="Duplicate Review" parent="menu_ad" action="action_review" groups="group_manager" sequence="15"/>
 </odoo>

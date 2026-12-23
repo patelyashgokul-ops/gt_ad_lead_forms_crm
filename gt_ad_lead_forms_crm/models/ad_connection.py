@@ -25,6 +25,7 @@ class Connection(Identity, models.Model):
     external_page_name = fields.Char(readonly=True)
     graph_api_version = fields.Char(default=VERSION)
     credential_reference = fields.Char(compute='_reference', groups=ADMIN, exportable=False)
+    contact_country_id = fields.Many2one('res.country', string='Default contact country')
     default_team_id = fields.Many2one('crm.team', check_company=True)
     default_user_id = fields.Many2one('res.users', check_company=True)
     default_crm_record_type = fields.Selection(RECORD_TYPES, required=True, default='lead')

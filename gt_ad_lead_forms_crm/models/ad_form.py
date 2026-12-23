@@ -19,6 +19,7 @@ class LeadForm(Identity, models.Model):
     external_form_name = fields.Char(readonly=True)
     platform = fields.Selection(PLATFORM, default='unknown', required=True)
     mapping_ids = fields.One2many('gt.ad.form.mapping', 'form_id')
+    contact_country_id = fields.Many2one('res.country', string='Default contact country')
     routing_override = fields.Boolean()
     team_id = fields.Many2one('crm.team', check_company=True)
     user_id = fields.Many2one('res.users', check_company=True)
@@ -118,6 +119,7 @@ class LeadForm(Identity, models.Model):
 
     @api.model
     def _cron_sync(self):
+        self.env['gt.ad.submission']._cron_process()
         domain = [('active', '=', True), ('sync_enabled', '=', True), ('paused', '=', False),
                   ('discovered_at', '!=', False), ('connection_id.active', '=', True),
                   ('connection_id.connection_state', '=', 'connected'),

@@ -37,6 +37,7 @@
                             <field name="credential_reference"/>
                         </group>
                         <group string="Default CRM routing">
+                            <field name="contact_country_id"/>
                             <field name="default_team_id"/>
                             <field name="default_user_id" string="Default salesperson"/>
                             <field name="default_crm_record_type" string="Default CRM record type"/>
