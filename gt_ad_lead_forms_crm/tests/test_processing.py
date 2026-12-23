@@ -242,3 +242,47 @@ class TestProcessing(AdCase):
         self.pending.write(dict(processing_state='erased',personal_data_erased_at=fields.Datetime.now()))
         self.pending._process_local(retry=True)
         self.assertFalse(self.pending.crm_lead_id)
+
+    def test_company(self):
+        self.teams[1].user_id = self.foreign
+        page = self.page.create(dict(name='Other', external_page_id='888', company_id=self.b.id,
+            default_user_id=self.foreign.id, default_team_id=self.teams[1].id, default_crm_record_type='opportunity'))
+        form = self.form.create(dict(name='Other', external_form_id='889', connection_id=page.id))
+        self.mapping.sudo().create(dict(form_id=form.id, source_field_key='email', target_field='email_from'))
+        a = self.enquiry(841)
+        b = self.enquiry(842, form=form)
+        self.assertEqual(b.crm_lead_id.company_id, self.b)
+        self.assertEqual(a.crm_lead_id.company_id, self.a)
+        self.assertEqual((a.attribution_role, b.attribution_role), ('primary','primary'))
+        c = self.enquiry(843)
+        self.assertEqual(c.candidate_count, 1)
+        with self.assertRaises(UserError):
+            self.wizard(c, b.crm_lead_id).action_apply()
+        self.assertFalse(c.crm_lead_id)
+
+    def test_neutral(self):
+        shared = self.lead.create(dict(name='Shared',company_id=False,user_id=False,team_id=False,email_from=EMAIL))
+        self.assertFalse(shared.company_id)
+        self.assertEqual(self.enquiry(850).processing_state,'imported')
+        self.assertFalse(shared.company_id)
+
+    def test_mapping_and_cron(self):
+        sub = self.enquiry(860, None, process=False)
+        self.mapping.required = True
+        self.sub._cron_process()
+        self.assertEqual(sub.last_error_code, 'mapping_invalid')
+        self.assertFalse(sub.crm_lead_id)
+        self.mapping.required = False
+        sub.action_process()
+        self.assertEqual(sub.processing_state,'imported')
+
+    def test_rollback_after_merge(self):
+        a = self.enquiry(871)
+        b = self.enquiry(872,'other@example.org')
+        deals = (a|b).crm_lead_id
+        with patch.object(type(deals),'unlink',side_effect=UserError('Simulated failure')):
+            with self.assertRaises(UserError):
+                deals.merge_opportunity()
+        self.assertEqual(len((a|b).crm_lead_id),2)
+        self.assertEqual((a|b).mapped('attribution_role'), ['primary','primary'])
+        self.assertFalse((a|b).decision_ids.filtered('correlation'))

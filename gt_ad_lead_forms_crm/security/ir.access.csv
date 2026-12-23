@@ -18,4 +18,4 @@ sync_log_manager,sync_log manager,gt.ad.sync.log,group_manager,r,""
 preview_manager,mapping preview,gt.ad.preview,group_manager,cr,""
 decision_global,decision global,gt.ad.decision,,crud,"[('company_id','in',company_ids)]"
 decision_manager,decision manager,gt.ad.decision,group_manager,r,"[('submission_id','access','read'),('submission_id.crm_lead_id','access','read')]"
-review_manager,review manager,gt.ad.review,group_manager,crw,
+review_manager,review manager,gt.ad.review,group_manager,cru,
