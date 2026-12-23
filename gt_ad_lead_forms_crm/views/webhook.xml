@@ -1,0 +1,125 @@
+<odoo>
+    <record id="webhook_list" model="ir.ui.view">
+        <field name="name">gt.ad.webhook.config.list</field>
+        <field name="model">gt.ad.webhook.config</field>
+        <field name="arch" type="xml">
+            <list delete="0">
+                <field name="name"/>
+                <field name="company_id"/>
+                <field name="external_app_id"/>
+                <field name="enabled"/>
+                <field name="health"/>
+                <field name="authenticated_at"/>
+            </list>
+        </field>
+    </record>
+    <record id="webhook_form" model="ir.ui.view">
+        <field name="name">gt.ad.webhook.config.form</field>
+        <field name="model">gt.ad.webhook.config</field>
+        <field name="arch" type="xml">
+            <form delete="0"><sheet>
+            <group><group string="App"><field name="name"/><field name="company_id" readonly="id"/><field name="external_app_id" readonly="id"/><field name="enabled"/></group>
+            <group string="Callback"><field name="health"/><field name="verified_at" string="Last challenge"/><field name="authenticated_at"/><field name="last_disposition"/></group></group>
+            <div class="alert alert-info" role="alert">Save the App, configure the two environment references and restart workers. Verify this callback for Page leadgen in Meta. Assign Pages under Meta Connections and check each subscription separately.</div>
+            <group><field name="callback_url" widget="CopyClipboardChar"/><field name="references" string="Secret / verification token"/><field name="queue_summary"/></group>
+            <field name="connection_ids"><list><field name="name"/><field name="connection_state"/><field name="subscription"/><field name="leads_ok"/><field name="last_successful_sync"/></list></field>
+            </sheet></form>
+        </field>
+    </record>
+    <record id="action_webhook" model="ir.actions.act_window">
+        <field name="name">Webhook Configuration</field>
+        <field name="res_model">gt.ad.webhook.config</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="events_list" model="ir.ui.view">
+        <field name="name">gt.ad.webhook.event.list</field>
+        <field name="model">gt.ad.webhook.event</field>
+        <field name="arch" type="xml">
+            <list delete="0"><header><button name="action_retry" type="object" string="Revalidate and Retry"/><button name="action_reset" type="object" string="Reset Exhausted Budget" confirm="Authorize five additional retrieval attempts?"/><button name="action_cancel" type="object" string="Cancel Work" confirm="Cancel invalid or unrecoverable acquisition?"/></header>
+                <field name="received_at"/>
+                <field name="connection_id"/>
+                <field name="external_form_id"/>
+                <field name="external_lead_id"/>
+                <field name="deliveries"/>
+                <field name="state" widget="badge" decoration-success="state == 'completed'" decoration-danger="state == 'failed'"/>
+                <field name="attempts"/>
+                <field name="next_attempt"/>
+                <field name="last_failure"/>
+                <field name="submission_id"/>
+                <field name="crm_status"/>
+            </list>
+        </field>
+    </record>
+    <record id="events_form" model="ir.ui.view">
+        <field name="name">gt.ad.webhook.event.form</field>
+        <field name="model">gt.ad.webhook.event</field>
+        <field name="arch" type="xml">
+            <form delete="0"><header><button name="action_retry" type="object" string="Revalidate and Retry"/><button name="action_reset" type="object" string="Reset Exhausted Budget" confirm="Authorize five additional retrieval attempts?"/><button name="action_cancel" type="object" string="Cancel Work" confirm="Cancel invalid or unrecoverable acquisition?"/></header><sheet>
+            <group><group string="Delivery"><field name="company_id"/><field name="connection_id"/><field name="external_form_id"/><field name="external_lead_id"/><field name="received_at"/><field name="last_received_at"/><field name="deliveries"/></group>
+            <group string="Acquisition"><field name="state" widget="badge"/><field name="attempts"/><field name="attempted_at"/><field name="next_attempt"/><field name="last_failure"/><field name="completed_at"/><field name="submission_id"/><field name="crm_status"/></group></group>
+            <field name="history" string="Recent failures and recovery (UTC)"/>
+            </sheet></form>
+        </field>
+    </record>
+    <record id="events_search" model="ir.ui.view">
+        <field name="name">gt.ad.webhook.event.search</field>
+        <field name="model">gt.ad.webhook.event</field>
+        <field name="arch" type="xml">
+            <search><field name="external_lead_id"/><field name="connection_id"/>
+            <filter name="pending" string="Pending" domain="[('state','=','pending')]"/>
+            <filter name="retry" string="Scheduled retry" domain="[('state','=','retry')]"/>
+            <filter name="waiting" string="Configuration required" domain="[('state','=','waiting')]"/>
+            <filter name="failed" string="Failed" domain="[('state','=','failed')]"/>
+            <filter name="completed" string="Completed" domain="[('state','=','completed')]"/>
+            <filter name="suppressed" string="Erased" domain="[('state','=','suppressed')]"/>
+            <filter name="cancelled" string="Cancelled" domain="[('state','=','cancelled')]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_events" model="ir.actions.act_window">
+        <field name="name">Webhook Events</field>
+        <field name="res_model">gt.ad.webhook.event</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="retention_list" model="ir.ui.view">
+        <field name="name">gt.ad.retention.list</field>
+        <field name="model">gt.ad.retention</field>
+        <field name="arch" type="xml">
+            <list delete="0">
+                <field name="company_id"/>
+                <field name="enabled"/>
+                <field name="event_days"/>
+                <field name="log_days"/>
+                <field name="answer_days"/>
+                <field name="last_run"/>
+                <field name="outcome"/>
+            </list>
+        </field>
+    </record>
+    <record id="retention_form" model="ir.ui.view">
+        <field name="name">gt.ad.retention.form</field>
+        <field name="model">gt.ad.retention</field>
+        <field name="arch" type="xml">
+            <form delete="0"><sheet>
+            <div class="alert alert-warning" role="alert">Review before enabling. Positive answer days permanently erase imported answers and submission matching keys after the last update. Zero preserves them. CRM data and suppression markers remain. Review exceptions separately.</div>
+            <group><group string="Company policy"><field name="company_id" readonly="id"/><field name="enabled"/><field name="answer_days"/><field name="review_days"/></group>
+            <group string="Operational history"><field name="event_days"/><field name="log_days"/><field name="last_run"/><field name="outcome"/></group></group>
+            </sheet></form>
+        </field>
+    </record>
+    <record id="action_retention" model="ir.actions.act_window">
+        <field name="name">Data Retention</field>
+        <field name="res_model">gt.ad.retention</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="erase_form" model="ir.ui.view">
+        <field name="name">gt.ad.erase.form</field>
+        <field name="model">gt.ad.erase</field>
+        <field name="arch" type="xml">
+            <form delete="0"><sheet>
+            <group><field name="submission_id"/><field name="summary"/></group>
+            <div class="alert alert-danger" role="alert">Permanently remove all answers, matching keys and active reviews for this submission and suppress acquisition. Confirm only for an authorized deletion request.</div>
+            </sheet><footer><button type="object" name="action_confirm" string="Confirm Erasure" class="btn-danger" confirm="Erase this submission's integration data permanently?"/><button special="cancel" string="Cancel"/></footer></form>
+        </field>
+    </record>
+</odoo>
