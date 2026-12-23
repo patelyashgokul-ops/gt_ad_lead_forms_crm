@@ -54,6 +54,8 @@
                             <field name="duplicate_resolution"/>
                             <field name="crm_lead_id" string="CRM record"/>
                             <field name="personal_data_erased_at"/>
+                            <field name="erased_by"/>
+                            <field name="erasure_reason"/>
                         </group>
                         <group string="Advertisement attribution">
                             <field name="attribution_role"/>

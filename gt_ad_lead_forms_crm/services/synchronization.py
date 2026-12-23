@@ -109,6 +109,9 @@ def single(form, lead_id):
     form = authorized(form)
     page = authorized(form.connection_id)
     guard(page, 'retrieve', form)
+    prior = form.env['gt.ad.submission'].sudo().search([('external_lead_id', '=', identity(lead_id))], limit=1)
+    if prior and (prior.form_id != form or prior.processing_state == 'erased'):
+        raise Failure('ownership')
     graph = verified(page, time.monotonic() + 15)
     source(page, graph.get('form', form.external_form_id), form.external_form_id)
     return parse(form, graph.leads(identity(lead_id), single=True))

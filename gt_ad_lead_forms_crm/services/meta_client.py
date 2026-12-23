@@ -44,7 +44,7 @@ def credential(connection):
 def classify(status, error, retry):
     code = error.get('code')
     delay = int(retry) if re.fullmatch('[0-9]{1,8}', retry) else 0
-    if status == 429 or code in (4, 17, 32, 613, 80004, 80005, 80006) or (delay and status >= 400 and status != 401 and code not in (190, 102)):
+    if status == 429 or code in (4, 17, 32, 613, 80001, 80004, 80005, 80006) or (delay and status >= 400 and status != 401 and code not in (190, 102)):
         return Failure('rate', max(900, delay))
     if code in (190, 102) or status == 401:
         return Failure('expired' if error.get('error_subcode') == 463 else 'auth')

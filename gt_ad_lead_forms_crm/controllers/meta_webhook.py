@@ -59,11 +59,11 @@ class Callback(http.Controller):
                     return reply(200, challenge)
                 if req.method != 'POST':
                     return reply(405)
-                if req.args or req.mimetype != 'application/json' or req.content_encoding:
-                    return reply(415)
                 if req.content_length is None or req.content_length > webhook.MAX_BODY:
                     return reply(413)
                 raw = req.get_data()
+                if req.args or req.mimetype != 'application/json' or req.content_encoding:
+                    return reply(415)
                 if not webhook.signed(secret, raw, req.headers.get('X-Hub-Signature-256', '')):
                     return reply(403)
                 if not config._verified(fingerprint):

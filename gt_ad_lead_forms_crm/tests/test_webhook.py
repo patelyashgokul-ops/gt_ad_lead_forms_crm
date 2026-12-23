@@ -58,10 +58,10 @@ class TestCallback(HttpCase):
         self.env.flush_all()
 
     def get(self, **kwargs):
-        return self.url_open(self.path, params=dict(self.params, **kwargs), headers={'Host': HOST})
+        return self.url_open(self.path, params=dict(self.params, **kwargs), headers={'Connection': 'close', 'Host': HOST})
 
     def post(self, raw, sig=None, mime='application/json'):
-        headers = {'Content-Type': mime, 'Host': HOST}
+        headers = {'Content-Type': mime, 'Connection': 'close', 'Host': HOST}
         if sig != '':
             headers['X-Hub-Signature-256'] = sig or signature(raw)
         return self.url_open(self.path, data=raw, headers=headers)
@@ -76,7 +76,7 @@ class TestCallback(HttpCase):
         self.assertEqual(self.get().text, '00079')
         self.assertFalse(self.events.search([]))
         self.assertFalse(self.env['gt.ad.submission'].search([('form_id', '=', self.form.id)]))
-        self.assertEqual(self.url_open(self.path, method='PUT', headers={'Host': HOST}).status_code, 405)
+        self.assertEqual(self.url_open(self.path, method='PUT', headers={'Connection': 'close', 'Host': HOST}).status_code, 405)
         with patch('odoo.addons.gt_ad_lead_forms_crm.controllers.meta_webhook.db_list', return_value=['a','b']):
             self.assertEqual(self.get().status_code, 403)
         self.app.enabled = False
@@ -94,11 +94,11 @@ class TestCallback(HttpCase):
         self.assertEqual(self.post(raw+b' ', sig).status_code, 403)
         self.assertEqual(self.post(raw, mime='text/plain').status_code, 415)
         self.assertEqual(self.post(b'{' ).status_code, 400)
-        # Windows may reset an oversized upload after sending the status line.
-        with self.opener.request('POST', self.base_url()+self.path, data=b' '*1048577,
-                                 headers={'Host': HOST, 'Content-Type': 'application/json'},
-                                 stream=True, timeout=12) as oversized:
-            self.assertEqual(oversized.status_code, 413)
+        # Exercise the controller limit below the transport's early disconnect threshold.
+        with patch.object(webhook, 'MAX_BODY', len(raw)-1):
+            self.assertEqual(self.post(raw).status_code, 413)
+        with self.assertRaises(ValueError):
+            webhook.parse(b' '*1048577)
         self.assertEqual(self.post(payload(*[change()]*1001)).status_code, 400)
         self.assertEqual(self.post(b'['*50+b']'*50).status_code, 400)
         self.assertFalse(self.events.search([]))
