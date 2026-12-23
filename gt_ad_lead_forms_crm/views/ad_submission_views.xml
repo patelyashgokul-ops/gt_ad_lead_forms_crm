@@ -30,6 +30,7 @@
             <form create="0" edit="0" delete="0">
                 <header>
                     <button name="action_process" type="object" string="Process / Retry" class="oe_highlight" invisible="processing_state not in ('pending','failed','processing')" groups="gt_ad_lead_forms_crm.group_manager"/>
+                    <button name="action_erasure" type="object" string="Erase Integration Personal Data" groups="gt_ad_lead_forms_crm.group_admin" invisible="processing_state == 'erased'"/>
                     <button name="action_review" type="object" string="Review Matches" class="oe_highlight" invisible="processing_state != 'duplicate_review'" groups="gt_ad_lead_forms_crm.group_manager"/>
                     <button type="object" name="action_preview" string="Preview Mapping" groups="gt_ad_lead_forms_crm.group_manager"/>
                     <button type="object" name="action_revalidate" string="Revalidate Mapping" groups="gt_ad_lead_forms_crm.group_manager"/>

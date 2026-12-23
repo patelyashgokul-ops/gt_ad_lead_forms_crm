@@ -62,13 +62,14 @@ class LeadForm(Identity, models.Model):
                 else:
                     rec.configuration_state = 'ready'
 
-    _managed = tuple(('external_form_name provider_status questions discovered_at review_keys '
+    _managed = tuple(('coverage_gap external_form_name provider_status questions discovered_at review_keys '
                       'last_successful_sync window_start window_end resume_cursor cursor_history due_at attempts paused').split())
     provider_status = fields.Char(readonly=True)
     questions = fields.Json(readonly=True)
     discovered_at = fields.Datetime(readonly=True)
     review_keys = fields.Json(readonly=True)
     sync_enabled = fields.Boolean(string='Enable manual and scheduled sync', copy=False)
+    coverage_gap = fields.Datetime(readonly=True, string="Unverified coverage from")
     history_days = fields.Integer(default=7, required=True)
     overlap_minutes = fields.Integer(default=60, required=True)
     interval_minutes = fields.Integer(default=15, required=True)

@@ -1,0 +1,321 @@
+import hmac
+import json
+import os
+from datetime import timedelta
+from unittest.mock import patch
+
+from odoo import Command
+from odoo.exceptions import AccessError, UserError
+from odoo.tests import HttpCase, tagged
+
+from .common import AdCase, PREFIX
+from .test_acquisition import batch, item, lead, response, error
+from ..services import synchronization as sync, webhook
+from ..services.meta_client import credential, Failure
+
+HOST = 'hooks.example.org'
+SECRET = 'synthetic-app-secret-004'
+TOKEN = 'synthetic-verify-004'
+
+
+def setup(case):
+    app = case.env['gt.ad.webhook.config'].create(dict(name='Synthetic', external_app_id='12678', enabled=True))
+    secret, token = webhook.keys(app)
+    env = patch.dict(os.environ, {secret: SECRET, token: TOKEN, case.page.credential_reference: 'PAGE_TEST_ONLY',
+                                 'GT_META_HOST_' + case.env.cr.dbname: HOST})
+    env.start()
+    case.addCleanup(env.stop)
+    case.page.webhook_id = app
+    case.page._system_update(page_ok=True, leads_ok=True, connection_state='connected',
+                             signature=credential(case.page)[1])
+    case.form._system_update(discovered_at=sync.now())
+    case.form.sync_enabled = True
+    case.app = app
+    case.events = case.env['gt.ad.webhook.event']
+
+
+def change(key='486', page='00123', form='31'):
+    return dict(field='leadgen', value=dict(page_id=page, form_id=form, leadgen_id=key))
+
+
+def payload(*changes):
+    return json.dumps(dict(object='page', entry=[dict(id='00123', changes=list(changes))]), indent=2).encode()
+
+
+def signature(raw):
+    return 'sha256=' + hmac.digest(SECRET.encode(), raw, 'sha256').hex()
+
+
+@tagged('post_install', '-at_install')
+class TestCallback(HttpCase):
+    def setUp(self):
+        super().setUp()
+        self.page = self.env['gt.ad.connection'].create(dict(name='Callback', external_page_id='00123'))
+        self.form = self.env['gt.ad.form'].create(dict(name='Form', external_form_id='31', connection_id=self.page.id))
+        setup(self)
+        self.path = webhook.PATH + self.app.endpoint_key
+        self.params = {'hub.mode': 'subscribe', 'hub.challenge': '00079', 'hub.verify_token': TOKEN}
+        self.env.flush_all()
+
+    def get(self, **kwargs):
+        return self.url_open(self.path, params=dict(self.params, **kwargs), headers={'Host': HOST})
+
+    def post(self, raw, sig=None, mime='application/json'):
+        headers = {'Content-Type': mime, 'Host': HOST}
+        if sig != '':
+            headers['X-Hub-Signature-256'] = sig or signature(raw)
+        return self.url_open(self.path, data=raw, headers=headers)
+
+    def test_challenge(self):
+        for args in [{'hub.mode': 'bad'}, {'hub.verify_token': 'bad'}, {'hub.challenge': 'x'},
+                     {'hub.challenge': '1'*65}, {'db': self.env.cr.dbname}]:
+            res = self.get(**args)
+            self.assertEqual(res.status_code, 403)
+            self.assertNotIn(TOKEN, res.text)
+        self.assertEqual(self.get(**{'hub.verify_token': None}).status_code, 403)
+        self.assertEqual(self.get().text, '00079')
+        self.assertFalse(self.events.search([]))
+        self.assertFalse(self.env['gt.ad.submission'].search([('form_id', '=', self.form.id)]))
+        self.assertEqual(self.url_open(self.path, method='PUT', headers={'Host': HOST}).status_code, 405)
+        with patch('odoo.addons.gt_ad_lead_forms_crm.controllers.meta_webhook.db_list', return_value=['a','b']):
+            self.assertEqual(self.get().status_code, 403)
+        self.app.enabled = False
+        self.env.flush_all()
+        self.assertEqual(self.get().status_code, 403)
+        self.path = webhook.PATH + '0'*48
+        self.assertEqual(self.get().status_code, 403)
+
+    def test_signed_delivery(self):
+        self.assertEqual(self.get().status_code, 200)
+        raw = payload(change())
+        sig = signature(raw)
+        for bad in ['', 'bad', 'sha1='+'0'*40, 'sha256='+'0'*64, sig+','+sig, sig+'0'*500]:
+            self.assertEqual(self.post(raw, bad).status_code, 403)
+        self.assertEqual(self.post(raw+b' ', sig).status_code, 403)
+        self.assertEqual(self.post(raw, mime='text/plain').status_code, 415)
+        self.assertEqual(self.post(b'{' ).status_code, 400)
+        self.assertEqual(self.post(b' '*1048577).status_code, 413)
+        self.assertEqual(self.post(payload(*[change()]*1001)).status_code, 400)
+        self.assertEqual(self.post(b'['*50+b']'*50).status_code, 400)
+        self.assertFalse(self.events.search([]))
+        with patch.object(type(self.events), 'create', side_effect=RuntimeError('private')):
+            res = self.post(raw)
+            self.assertEqual(res.status_code, 503)
+            self.assertNotIn('private', res.text)
+        with patch.object(sync, 'single') as fetch:
+            for _ in range(10):
+                self.assertEqual(self.post(raw).status_code, 200)
+            fetch.assert_not_called()
+        self.env.invalidate_all()
+        event = self.events.search([])
+        self.assertEqual((len(event), event.deliveries, event.state), (1, 10, 'pending'))
+        self.assertFalse(event.submission_id)
+        self.assertFalse(self.env['gt.ad.submission'].search([('external_lead_id', '=', '486')]))
+
+
+@tagged('post_install', '-at_install')
+class TestWebhook(AdCase):
+    def setUp(self):
+        super().setUp()
+        setup(self)
+        self.app._verify(webhook.credentials(self.app)[2])
+        self.teams[0].user_id = self.owner
+        self.page.default_crm_record_type = 'opportunity'
+        self.owner.write({'group_ids': [Command.link(self.env.ref(PREFIX+'manager').id)]})
+
+    def enqueue(self, key='486', form='31', count=1):
+        self.app._accept([('00123', form, key)] * count)
+        return self.events.search([('external_lead_id', '=', key)])
+
+    def run_queue(self, *responses):
+        with self.mock_http(list(responses)) as http:
+            self.events._cron_queue()
+        return http.call_count
+
+    def test_parser(self):
+        big = 10**47 + 1
+        body = json.loads(payload(change(big), change('1'), change(page='2'), {}, change(form=True),
+                                  *[change(k) for k in (True, 1.2, [], {}, None, '-1', '1'*129)]))
+        body['entry'].append(dict(id=42, changes=[change(444, 42)]))
+        self.assertEqual(webhook.parse(json.dumps(body).encode()),
+                         [('00123', '31', str(big)), ('00123', '31', '1'), ('42', '31', '444')])
+        for raw in (b'{"object":"page","entry":[],"entry":[]}', b'NaN', b'{}', b'[]'):
+            with self.assertRaises(ValueError):
+                webhook.parse(raw)
+        raw = payload(change())
+        self.assertFalse(webhook.signed(b'wrong', raw, signature(raw)))
+        self.assertTrue(webhook.signed(SECRET.encode(), raw, signature(raw)))
+
+    def test_subscription(self):
+        rows = batch(dict(id='12678', subscribed_fields=['leadgen']))
+        with self.mock_http([response(rows)]) as http:
+            self.page.with_user(self.admin).action_subscription()
+            self.assertIn('/00123/subscribed_apps', str(http.call_args))
+        self.assertIn('confirmed', self.page.subscription)
+        with self.assertRaises(AccessError):
+            self.page.with_user(self.manager).action_subscription()
+        os.environ[webhook.keys(self.app)[0]] += 'changed'
+        self.assertFalse(self.app._verified())
+        event = self.enqueue()
+        self.assertEqual(self.run_queue(), 0)
+        self.assertEqual(event.state, 'waiting')
+
+    def test_acquisition_and_replay(self):
+        event = self.enqueue(count=10)
+        self.assertEqual(self.run_queue(response(item()), response(lead('486'))), 2)
+        sub = event.submission_id
+        self.assertEqual((event.state, event.deliveries, sub.processing_state, sub.attribution_role),
+                         ('completed', 10, 'imported', 'primary'))
+        self.assertEqual(len(sub.answer_ids), 2)
+        self.assertFalse(sub.external_ad_id)
+        self.assertFalse(self.form.last_successful_sync)
+        self.assertEqual(self.enqueue(), event)
+        self.assertEqual(self.run_queue(), 0)
+        with self.mock_http([response(item()), response(batch(lead('486')))]):
+            log = sync.run(self.page, 'retrieve', self.form, scheduled=True)
+        self.assertEqual((log.duplicate_count, log.created_count), (1, 0))
+        self.assertEqual(len(sub.crm_lead_id.gt_ad_submission_ids), 1)
+
+    def test_missed_then_notification(self):
+        old = sync.now() - timedelta(days=120)
+        self.form._system_update(last_successful_sync=old)
+        with self.mock_http([response(item()), response(batch(lead('486')))]):
+            self.form._cron_sync()
+        self.assertTrue(self.form.coverage_gap)
+        self.assertGreater(self.form.last_successful_sync, old)
+        event = self.enqueue()
+        self.assertEqual(self.run_queue(), 0)
+        self.assertEqual(event.submission_id.processing_state, 'imported')
+
+    def test_source(self):
+        self.app._accept([('99','31','486')])
+        self.assertFalse(self.events.search([]))
+        event = self.enqueue(form='43')
+        self.assertEqual(event.state, 'waiting')
+        with self.assertRaises(UserError):
+            event.with_user(self.manager).action_retry()
+        self.enqueue()
+        self.assertEqual(event.deliveries, 1)
+        self.assertIn('conflict', self.app.last_disposition)
+        self.page.active = False
+        self.assertEqual(self.run_queue(), 0)
+
+    def test_identity(self):
+        for key, row in [('101',lead('333')), ('102',lead('102', form_id='32'))]:
+            event = self.enqueue(key)
+            self.run_queue(response(item()), response(row))
+            self.assertEqual(event.state, 'failed')
+            self.assertFalse(event.submission_id)
+
+    def test_temporary(self):
+        event = self.enqueue()
+        self.run_queue(response({},503))
+        self.assertEqual((event.state,event.attempts), ('retry',1))
+        self.assertTrue(sync.now() < event.next_attempt <= sync.now()+timedelta(seconds=180))
+        self.enqueue()
+        self.assertEqual(event.attempts,1)
+        event.next_attempt = sync.now()
+        self.run_queue(response(item()), response(lead('486')))
+        self.assertEqual((event.state,event.attempts), ('completed',2))
+        self.assertIn('provider', event.history)
+
+    def test_budget(self):
+        event = self.enqueue()
+        for i in range(5):
+            event.next_attempt = sync.now()
+            self.run_queue(response({},503))
+            self.assertEqual(event.attempts, i+1)
+        self.assertEqual(event.state,'failed')
+        self.enqueue()
+        with self.assertRaises(UserError):
+            event.with_user(self.manager).action_retry()
+        event.with_user(self.manager).action_reset()
+        self.assertIn('Attempt 5',event.history)
+        self.assertEqual(event.attempts,0)
+        self.run_queue(error(190))
+        self.assertEqual(event.state,'failed')
+        self.assertEqual(self.page.connection_state,'attention_required')
+
+    def test_rate(self):
+        event = self.enqueue()
+        self.run_queue(response({},429))
+        self.assertTrue(self.page.retry_at)
+        with self.assertRaises(UserError):
+            event.with_user(self.manager).action_retry()
+        self.assertEqual(self.run_queue(),0)
+        event.with_user(self.manager).action_cancel()
+        with self.assertRaises(UserError):
+            event.with_user(self.manager).action_retry()
+
+    def test_security(self):
+        event = self.enqueue()
+        for user in [self.owner,self.analyst,self.manager]:
+            with self.assertRaises(AccessError):
+                self.app.with_user(user).read(['endpoint_key'])
+            with self.assertRaises(AccessError):
+                event.with_user(user).write({'state':'completed'})
+            with self.assertRaises(AccessError):
+                self.sub.with_user(user).action_erasure()
+        with self.assertRaises(AccessError):
+            event.with_user(self.analyst).action_cancel()
+        with self.assertRaises(AccessError):
+            event.with_user(self.manager).export_data(['external_lead_id'])
+        other = self.app.create(dict(company_id=self.b.id, external_app_id='315',name='B'))
+        with self.assertRaises(AccessError):
+            other.with_user(self.admin).read(['name'])
+        with self.assertRaises(AccessError):
+            self.env['gt.ad.erase'].with_user(self.admin).create(dict(submission_id=self.sub.id,summary='fake'))
+
+    def test_erasure(self):
+        event = self.enqueue()
+        self.run_queue(response(item()),response(lead('486')))
+        sub = event.submission_id
+        deal = sub.crm_lead_id
+        orders = self.env['sale.order'].search_count([])
+        wizard = self.env['gt.ad.erase'].with_user(self.admin).browse(sub.with_user(self.admin).action_erasure()['res_id'])
+        self.assertIn('2 answers', wizard.summary)
+        self.assertIn(str(deal.id), wizard.summary)
+        with self.assertRaises(AccessError):
+            wizard.with_user(self.manager).action_confirm()
+        wizard.action_confirm()
+        self.assertFalse(sub.answer_ids)
+        self.assertFalse(self.env['gt.ad.identity'].search([('submission_id','=',sub.id)]))
+        self.assertEqual(event.state,'suppressed')
+        self.assertTrue(deal.exists())
+        self.assertEqual(self.env['sale.order'].search_count([]),orders)
+        self.enqueue()
+        self.assertEqual(self.run_queue(),0)
+        with self.mock_http([response(item()),response(batch(lead('486')))]):
+            self.assertEqual(sync.run(self.page,'retrieve',self.form,scheduled=True).duplicate_count,1)
+        with self.assertRaises(UserError):
+            event.with_user(self.manager).action_retry()
+        sub._process_local(retry=True)
+        self.assertFalse(sub.answer_ids)
+        self.assertEqual(sub.crm_lead_id,deal)
+
+    def test_atomic_erase(self):
+        with patch.object(type(self.sub), 'write', side_effect=UserError('rollback')), self.assertRaises(UserError):
+            self.sub._erase('request')
+        self.assertTrue(self.sub.answer_ids)
+        self.assertFalse(self.sub.personal_data_erased_at)
+
+    def test_retention(self):
+        policy = self.env['gt.ad.retention'].with_user(self.admin).create(dict(enabled=True))
+        event = self.enqueue()
+        self.run_queue(response(item()),response(lead('486')))
+        old = sync.now()-timedelta(days=100)
+        event.completed_at = old
+        waiting = self.enqueue('777','88')
+        log = self.env['gt.ad.sync.log'].create(dict(connection_id=self.page.id,operation='retrieve',
+                                                    trigger_source='manual',status='success',completed_at=old))
+        self.form._system_update(last_successful_sync=old)
+        sub = event.submission_id
+        policy.sudo()._cron_cleanup()
+        self.assertFalse(event.exists() or log.exists())
+        self.assertTrue(waiting.exists() and sub.answer_ids)
+        self.assertEqual(self.form.last_successful_sync,old)
+        policy.answer_days = 10
+        with patch('odoo.addons.gt_ad_lead_forms_crm.models.privacy.now',return_value=sync.now()+timedelta(days=12)):
+            policy.sudo()._cron_cleanup()
+        self.assertEqual(sub.processing_state,'erased')
+        self.assertEqual(self.enqueue().state,'suppressed')

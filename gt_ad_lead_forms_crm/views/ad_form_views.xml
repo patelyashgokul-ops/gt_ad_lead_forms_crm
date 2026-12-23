@@ -53,6 +53,8 @@
                             <field name="discovered_at"/>
                             <field name="sync_enabled"/>
                             <field name="history_days"/>
+                            <field name="coverage_gap" invisible="not coverage_gap"/>
+                            <div class="text-warning" invisible="not coverage_gap">Historical availability uncertain. Reconcile with Page exports.</div>
                             <field name="overlap_minutes"/>
                             <field name="interval_minutes"/>
                             <field name="page_limit"/>

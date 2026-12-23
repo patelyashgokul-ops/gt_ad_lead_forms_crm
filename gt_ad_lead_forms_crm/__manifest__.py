@@ -20,6 +20,7 @@
         "views/ad_submission_views.xml",
         "views/ad_sync_log_views.xml",
         "views/crm_lead_views.xml",
+        "views/webhook.xml",
         "views/menus.xml",
         "data/cron.xml",
     ],

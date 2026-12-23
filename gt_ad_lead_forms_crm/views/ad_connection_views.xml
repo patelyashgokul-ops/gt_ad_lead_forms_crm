@@ -18,6 +18,7 @@
         <field name="arch" type="xml">
             <form delete="0">
                 <header>
+                    <button type="object" name="action_subscription" string="Check Subscription" groups="gt_ad_lead_forms_crm.group_admin"/>
                     <button type="object" name="action_test" string="Test Connection" groups="gt_ad_lead_forms_crm.group_admin"/>
                     <button type="object" name="action_discover" string="Discover Forms" groups="gt_ad_lead_forms_crm.group_manager"/>
                     <button type="object" name="action_sync" string="Synchronize Enabled Forms" groups="gt_ad_lead_forms_crm.group_manager"/>
@@ -35,6 +36,9 @@
                             <field name="external_page_name" readonly="1"/>
                             <field name="graph_api_version" string="Graph API version"/>
                             <field name="credential_reference"/>
+                            <field name="webhook_id" options="{'no_quick_create':True}"/>
+                            <field name="subscription"/>
+                            <field name="subscription_checked"/>
                         </group>
                         <group string="Default CRM routing">
                             <field name="contact_country_id"/>

@@ -19,3 +19,10 @@ preview_manager,mapping preview,gt.ad.preview,group_manager,cr,""
 decision_global,decision global,gt.ad.decision,,crud,"[('company_id','in',company_ids)]"
 decision_manager,decision manager,gt.ad.decision,group_manager,r,"[('submission_id','access','read'),('submission_id.crm_lead_id','access','read')]"
 review_manager,review manager,gt.ad.review,group_manager,cru,
+webhook_config_scope,webhook_config scope,gt.ad.webhook.config,,crud,"[('company_id','in',company_ids)]"
+webhook_config_role,webhook_config role,gt.ad.webhook.config,group_admin,cru,""
+webhook_event_scope,webhook_event scope,gt.ad.webhook.event,,crud,"[('company_id','in',company_ids)]"
+webhook_event_role,webhook_event role,gt.ad.webhook.event,group_manager,r,""
+retention_scope,retention scope,gt.ad.retention,,crud,"[('company_id','in',company_ids)]"
+retention_role,retention role,gt.ad.retention,group_admin,cru,""
+erase_admin,authorized erasure,gt.ad.erase,group_admin,cr,

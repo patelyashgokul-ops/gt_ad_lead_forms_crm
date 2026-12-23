@@ -166,6 +166,8 @@ def retrieve(page, form, graph, stats):
         form.last_successful_sync - timedelta(minutes=form.overlap_minutes)
         if form.last_successful_sync else now() - timedelta(days=form.history_days))
     end = form.window_end or now()
+    if start < now() - timedelta(days=90):
+        form._system_update(coverage_gap=start)
     stats.update(window_start=start, window_end=end)
     form._system_update(window_start=start, window_end=end)
     after = form.resume_cursor
@@ -232,7 +234,7 @@ def run(page, operation, form=None, scheduled=False, deadline=None):
     deadline = deadline or time.monotonic() + 18
     try:
         if operation == 'validate':
-            page._system_update(last_connection_check=now(), page_ok=False, forms_ok=False,
+            page._system_update(subscription_checked=False, subscription_result=False, last_connection_check=now(), page_ok=False, forms_ok=False,
                                 leads_ok=False, ads_ok=False, signature=False)
             graph = Graph(page, deadline)
             validate(page, graph)

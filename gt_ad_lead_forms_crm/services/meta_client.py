@@ -12,6 +12,7 @@ BASE = 'id,created_time,form_id,field_data'
 FULL = BASE + ',platform,is_organic,ad_id,adset_id,campaign_id,ad_name,adset_name,campaign_name'
 OPERATIONS = {
     'page': ('', 'id,name'),
+    'subscriptions': ('/subscribed_apps', 'id,subscribed_fields'),
     'forms': ('/leadgen_forms', 'id,name,status,page_id,questions'),
     'form': ('', 'id,name,status,page_id,questions'),
     'leads': ('/leads', FULL), 'lead': ('', FULL),

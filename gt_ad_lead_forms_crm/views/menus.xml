@@ -6,4 +6,7 @@
     <menuitem id="menu_submission" name="Submissions" parent="menu_ad" action="action_submission" sequence="10"/>
     <menuitem id="menu_sync_log" name="Synchronization Logs" parent="menu_ad" action="action_sync_log" sequence="20"/>
     <menuitem id="menu_review" name="Duplicate Review" parent="menu_ad" action="action_review" groups="group_manager" sequence="15"/>
+    <menuitem id="menu_events" name="Webhook Events" parent="menu_ad" action="action_events" sequence="18" groups="group_manager"/>
+    <menuitem id="menu_webhook" name="Webhook Configuration" parent="menu_config" action="action_webhook" sequence="30" groups="group_admin"/>
+    <menuitem id="menu_retention" name="Data Retention" parent="menu_config" action="action_retention" sequence="40" groups="group_admin"/>
 </odoo>

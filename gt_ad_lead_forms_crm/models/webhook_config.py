@@ -134,7 +134,7 @@ class Page(models.Model):
     subscription_checked = fields.Datetime(readonly=True)
     subscription_result = fields.Char(readonly=True)
     subscription = fields.Char(compute='_subscription')
-    _managed = tuple(('subscription_checked subscription_result').split())
+
 
     def _current_token(self):
         try:

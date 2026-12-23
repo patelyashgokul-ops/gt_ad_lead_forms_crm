@@ -64,7 +64,7 @@ class Connection(Identity, models.Model):
         for rec in self:
             routing(rec.company_id, rec.default_team_id, rec.default_user_id)
 
-    _managed = tuple(('signature page_ok forms_ok leads_ok ads_ok page_verified_at problem '
+    _managed = tuple(('subscription_checked subscription_result signature page_ok forms_ok leads_ok ads_ok page_verified_at problem '
                       'retry_at discovery_cursor external_page_name connection_state '
                       'last_connection_check last_successful_sync').split())
     signature = fields.Char(groups='base.group_no_one', exportable=False, copy=False)
