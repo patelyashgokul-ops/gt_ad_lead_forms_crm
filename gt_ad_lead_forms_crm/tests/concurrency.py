@@ -1,4 +1,4 @@
-"""Run via odoo-bin shell on a seeded disposable Phase 2 database only."""
+"""Run via odoo-bin shell on a seeded disposable Phase 2 or upgraded Phase 3 database only."""
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 from uuid import uuid4
@@ -9,7 +9,7 @@ from odoo.addons.gt_ad_lead_forms_crm.services import synchronization as sync
 
 
 def exercise(env):
-    assert env.cr.dbname.startswith('gt169_p2_')
+    assert env.cr.dbname.startswith(('gt169_p2_', 'gt169_p3_'))
     form = env['gt.ad.form'].search([('external_form_id', '=', '878')])
     form.ensure_one()
     registry = env.registry
@@ -56,4 +56,3 @@ def exercise(env):
 
 if 'env' in globals():
     exercise(env)
-
