@@ -16,7 +16,7 @@ def email_key(value):
         if (len(address) > 254 or len(local.encode()) > 64 or '..' in local
                 or local.startswith('.') or local.endswith('.')
                 or not re.fullmatch(r"[\w.!#$%&'*+/=?^_\x60{|}~-]+", local)
-                or not re.fullmatch(r'(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9-]*[a-z]', domain)):
+                or not re.fullmatch(r'(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z](?:[a-z0-9-]*[a-z0-9])', domain)):
             raise ValueError
         key = email_normalize(address)
         if key:

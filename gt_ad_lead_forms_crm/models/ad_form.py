@@ -19,6 +19,8 @@ class LeadForm(Identity, models.Model):
     external_form_name = fields.Char(readonly=True)
     platform = fields.Selection(PLATFORM, default='unknown', required=True)
     mapping_ids = fields.One2many('gt.ad.form.mapping', 'form_id')
+    country_answer_key = fields.Char(string='ISO country answer key',
+                                     help='Optional trusted question returning a two-letter country code.')
     contact_country_id = fields.Many2one('res.country', string='Default contact country')
     routing_override = fields.Boolean()
     team_id = fields.Many2one('crm.team', check_company=True)

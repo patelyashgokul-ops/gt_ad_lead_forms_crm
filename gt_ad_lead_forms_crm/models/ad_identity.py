@@ -23,10 +23,12 @@ class IdentityIndex(models.Model):
                 INSERT INTO gt_ad_identity (lead_id, email, phone) VALUES (%s,%s,%s)
                 ON CONFLICT (lead_id) DO UPDATE SET email=excluded.email, phone=excluded.phone
             """, (lead.id, email_key(lead.email_from)[0] or None,
-                  phone_key(lead.phone, lead.country_id)[0] or None))
+                  phone_key(lead.phone, lead.country_id)[0] or None), log_exceptions=False)
         self.invalidate_model(['email', 'phone'])
 
     def _backfill(self, limit=250):
+        if self.env.cr.cache.get('gt_ad_identity_complete'):
+            return True
         self.env.cr.execute("""
             SELECT l.id FROM crm_lead l
             WHERE NOT EXISTS (SELECT FROM gt_ad_identity i WHERE i.lead_id=l.id)
@@ -34,6 +36,8 @@ class IdentityIndex(models.Model):
         """, (limit + 1,))
         ids = [row[0] for row in self.env.cr.fetchall()]
         self._refresh(self.env['crm.lead'].browse(ids[:limit]))
+        if not ids:
+            self.env.cr.cache['gt_ad_identity_complete'] = True
         return len(ids) <= limit
 
 
@@ -50,4 +54,4 @@ class Coordination(models.Model):
         self.env.cr.execute("""
             INSERT INTO gt_ad_coordination (company_id) VALUES (%s)
             ON CONFLICT (company_id) DO UPDATE SET company_id=excluded.company_id
-        """, (company.id,))
+        """, (company.id,), log_exceptions=False)

@@ -36,6 +36,7 @@ class Processing(models.Model):
 
     primary_assigned_at = fields.Datetime(copy=False)
     decision_ids = fields.One2many('gt.ad.decision', 'submission_id', groups=MANAGER)
+    reviewer_id = fields.Many2one('res.users', groups=MANAGER, readonly=True)
     identity_status = fields.Char(groups=MANAGER)
     evidence = fields.Char(compute='_review_data', groups=MANAGER)
     candidate_count = fields.Integer(compute='_review_data', groups=MANAGER)
@@ -62,6 +63,12 @@ class Processing(models.Model):
             raise ConfigurationError('mapping_invalid')
         values = {r['destination']: r['converted'] for r in rows if r['status'] == 'valid'}
         country = form.contact_country_id or page.contact_country_id
+        if form.country_answer_key:
+            explicit = self.answer_ids.filtered(lambda a: a.source_field_key == form.country_answer_key)
+            if len(explicit) == 1 and len(explicit.answer_value) == 1:
+                code = explicit.answer_value[0].strip().upper()
+                if len(code) == 2 and code.isascii() and code.isalpha():
+                    country = self.env['res.country'].search([('code', '=', code)], limit=1) or country
         email, e = email_key(values.get('email_from'))
         phone, p = phone_key(values.get('phone'), country)
         if validate:
@@ -97,7 +104,7 @@ class Processing(models.Model):
             JOIN crm_lead l ON l.id=coalesce(i.lead_id,s.crm_lead_id)
             WHERE l.company_id=%s AND (i.email=%s OR i.phone=%s)
             GROUP BY l.id ORDER BY l.id LIMIT 51
-        """, (email or None, phone or None, self.company_id.id, email or None, phone or None))
+        """, (email or None, phone or None, self.company_id.id, email or None, phone or None), log_exceptions=False)
         return {k: 'Both' if e and p else 'Email' if e else 'Phone'
                 for k, e, p in self.env.cr.fetchall()}
 
@@ -111,7 +118,9 @@ class Processing(models.Model):
             raise UserError('Check the source and mapping before review.') from None
         matches = sub.sudo()._matches(email, phone)
         leads = sub.env['crm.lead'].with_context(active_test=False).browse(list(matches))
-        if len(matches) > 50 or not leads.has_access('read'):
+        if len(matches) > 50:
+            raise UserError('Candidate results incomplete. A CRM manager must review the source contact data.')
+        if not leads.has_access('read'):
             raise AccessError('Full CRM review required. Ask a CRM manager to check the candidate scope.')
         kinds = set(matches.values())
         label = ('Conflicting identity' if 'Email' in kinds and 'Phone' in kinds
@@ -137,7 +146,7 @@ class Processing(models.Model):
         linking = bool(target)
         if not linking:
             route = self._route()
-            target = self.env['crm.lead'].with_context(mail_create_nosubscribe=True).create(dict(mapped, **route))
+            target = self.env['crm.lead'].sudo(False).with_context(mail_create_nosubscribe=True).create(dict(mapped, **route))
             if (target.company_id != self.company_id or target.team_id.id != route['team_id']
                     or target.user_id.id != route['user_id'] or target.stage_id.is_won or target.partner_id):
                 raise ConfigurationError('routing_invalid')
@@ -278,7 +287,11 @@ class Review(RestrictedExport, models.TransientModel):
         data = sub._inspect()
         if self.sudo().snapshot != self._version(sub, data):
             raise UserError('Review changed. Reopen this enquiry.')
+        if data[2]:
+            self.env.cr.execute('SELECT id FROM crm_lead WHERE id=ANY(%s) ORDER BY id FOR UPDATE',
+                                (data[2].ids,))
         if self.choice == 'defer':
+            trusted.reviewer_id = self.env.uid
             trusted._record_decision('deferred', trusted.crm_lead_id, 'unassigned')
             return {'type': 'ir.actions.act_window_close'}
         if not self.reason:
@@ -289,15 +302,15 @@ class Review(RestrictedExport, models.TransientModel):
                 raise UserError('Select a current candidate.')
             target = data[2].browse(self.target_id.id)
             target.check_access('write')
-            self.env.cr.execute('SELECT id FROM crm_lead WHERE id=%s FOR UPDATE', (target.id,))
+
         else:
             sub.env['crm.lead'].check_access('create')
         try:
             with self.env.cr.savepoint():
+                trusted.reviewer_id = self.env.uid
                 trusted._accept(*trusted._prepare_import(), target=target, reason=self.reason)
         except OperationalError:
             raise
         except Exception:
             raise UserError('Review could not be saved. Check mapping, routing and CRM permissions.') from None
         return {'type': 'ir.actions.act_window_close'}
-

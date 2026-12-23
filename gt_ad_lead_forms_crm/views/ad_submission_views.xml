@@ -7,7 +7,8 @@
                 <header><button type="object" name="action_process" string="Process / Retry" groups="gt_ad_lead_forms_crm.group_manager"/></header>
                 <field name="evidence" optional="show"/>
                 <field name="candidate_count" optional="show"/>
-                <field name="contact_summary" optional="hide"/>
+                <field name="contact_summary" optional="show"/>
+                <field name="reviewer_id" optional="show"/>
                 <field name="external_lead_id" string="Meta Lead ID"/>
                 <field name="received_at"/>
                 <field name="platform"/>

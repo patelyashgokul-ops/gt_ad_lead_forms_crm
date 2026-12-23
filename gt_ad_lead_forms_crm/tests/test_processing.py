@@ -289,3 +289,49 @@ class TestProcessing(AdCase):
         self.assertEqual((a|b).mapped('attribution_role'), ['primary','primary'])
         self.assertFalse((a|b).decision_ids.filtered('correlation'))
 
+
+    def test_explicit_country(self):
+        self.page.contact_country_id = self.env.ref('base.us')
+        self.form.country_answer_key = 'country'
+        sub = self.enquiry(880, None, '09876543210', process=False)
+        self.answer.create(dict(submission_id=sub.id, source_field_key='country', answer_value=['IN']))
+        sub.action_process()
+        other = self.enquiry(881, None, PHONE, self.second)
+        self.assertEqual(other.evidence, 'Phone')
+
+    def test_approval(self):
+        a = self.enquiry(882)
+        b = self.enquiry(883)
+        wiz = self.wizard(b, a.crm_lead_id)
+        wiz.reason = False
+        with self.assertRaises(UserError):
+            wiz.action_apply()
+        with self.assertRaises(AccessError):
+            wiz.write({'submission_id':a.id})
+        with self.assertRaises(AccessError):
+            a.decision_ids.with_user(self.owner).write({'reason':'shared'})
+        with self.assertRaises(AccessError):
+            a.decision_ids.with_user(self.owner).unlink()
+        with self.assertRaises(AccessError):
+            self.env['gt.ad.review'].with_user(self.owner).create(dict(submission_id=b.id))
+        self.assertEqual(b.processing_state, 'duplicate_review')
+
+    def test_form_route(self):
+        alternate = self.teams.create(dict(name='Other team',company_id=self.a.id,user_id=self.other.id))
+        self.form.write(dict(routing_override=True,team_id=alternate.id,user_id=self.other.id,
+                             crm_record_type='opportunity'))
+        sub = self.enquiry(884)
+        self.assertEqual(sub.crm_lead_id.team_id, alternate)
+        self.assertEqual(sub.crm_lead_id.user_id, self.other)
+
+    def test_backfill(self):
+        self.lead.write(dict(email_from=EMAIL))
+        self.env['gt.ad.identity'].search([('lead_id','=',self.lead.id)]).unlink()
+        self.assertTrue(self.env['gt.ad.identity']._backfill())
+        self.assertEqual(self.enquiry(885).evidence,'Email')
+
+    def test_manual(self):
+        sub = self.enquiry(886,process=False)
+        sub.with_user(self.owner).with_context(default_partner_id=self.owner.partner_id.id).action_process()
+        self.assertEqual(sub.processing_state, 'imported', sub.last_error_code)
+        self.assertFalse(sub.crm_lead_id.partner_id)

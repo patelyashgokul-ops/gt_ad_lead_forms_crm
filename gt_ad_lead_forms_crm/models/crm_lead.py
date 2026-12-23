@@ -96,3 +96,14 @@ class Lead(models.Model):
         return super()._merge_dependences(opportunities)
 
 
+class Partner(models.Model):
+    _inherit = 'res.partner'
+
+    def write(self, vals):
+        result = super().write(vals)
+        if 'email' in vals or 'phone' in vals:
+            leads = self.env['crm.lead'].sudo().with_context(active_test=False).search([
+                ('partner_id', 'in', self.ids)])
+            if leads:
+                self.env['gt.ad.identity']._refresh(leads)
+        return result

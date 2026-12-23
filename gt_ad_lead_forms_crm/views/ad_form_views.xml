@@ -42,6 +42,7 @@
                         </group>
                         <group string="Routing overrides">
                             <field name="contact_country_id"/>
+                            <field name="country_answer_key"/>
                             <field name="routing_override"/>
                             <field name="team_id" string="Sales team" invisible="not routing_override"/>
                             <field name="user_id" string="Salesperson" invisible="not routing_override"/>

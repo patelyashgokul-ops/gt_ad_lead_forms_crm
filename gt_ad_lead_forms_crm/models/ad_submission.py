@@ -74,7 +74,10 @@ class Submission(Identity, RestrictedExport, models.Model):
     def write(self, vals):
         if any(rec.processing_state == 'erased' for rec in self):
             raise ValidationError('Erased submissions are locked.')
-        return super().write(vals)
+        result = super().write(vals)
+        if vals.get('processing_state') == 'erased':
+            self.env['gt.ad.identity'].sudo().search([('submission_id', 'in', self.ids)]).unlink()
+        return result
 
     def action_preview(self):
         from ..services.synchronization import authorized
