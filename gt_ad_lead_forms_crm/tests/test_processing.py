@@ -207,10 +207,14 @@ class TestProcessing(AdCase):
         sub = self.enquiry(811)
         lead = sub.crm_lead_id
         self.assertEqual(lead.type, 'lead')
+        report = self.env['gt.ad.intelligence'].with_user(self.owner)
+        filters = dict(period='custom', start='2021-01-01', end='2021-01-01', form='31')
+        self.assertEqual(report.report(filters)['metrics']['lead'], 1)
         for number in (812,813):
             self.wizard(self.enquiry(number),lead).action_apply()
         self.env['crm.lead2opportunity.partner.mass'].with_context(active_ids=lead.ids).create({}).action_apply()
         self.assertEqual(lead.type, 'opportunity')
+        self.assertEqual(report.report(filters)['metrics']['opportunities'], 1)
         self.assertEqual(lead.gt_ad_primary_submission_id, sub)
         self.assertEqual(lead.gt_ad_submission_count, 3)
 

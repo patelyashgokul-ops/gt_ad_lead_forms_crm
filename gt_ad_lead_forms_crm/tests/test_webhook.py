@@ -182,6 +182,9 @@ class TestWebhook(AdCase):
             log = sync.run(self.page, 'retrieve', self.form, scheduled=True)
         self.assertEqual((log.duplicate_count, log.created_count), (1, 0))
         self.assertEqual(len(sub.crm_lead_id.gt_ad_submission_ids), 1)
+        report = self.env['gt.ad.intelligence'].with_user(self.owner)
+        metrics = report.report({'form': '31'})['metrics']
+        self.assertEqual((metrics['submissions'], metrics['deals']), (1, 1))
 
     def test_missed_then_notification(self):
         old = sync.now() - timedelta(days=120)
@@ -341,11 +344,17 @@ class TestWebhook(AdCase):
                        response(lead('487', form_id='32', platform='ig')))
         a, b = first.submission_id, second.submission_id
         self.assertEqual((a.platform, b.platform, b.processing_state), ('facebook','instagram','duplicate_review'))
+        report = self.env['gt.ad.intelligence'].with_user(self.owner)
+        keys = ('submissions', 'deals', 'pending', 'linked')
+        before = report.report({'page': '00123'})['metrics']
+        self.assertEqual([before[k] for k in keys], [4, 1, 1, 0])  # includes two pending AdCase fixtures
         wizard = self.env['gt.ad.review'].with_user(self.owner).browse(b.with_user(self.owner).action_review()['res_id'])
         wizard.write(dict(choice='link', target_id=a.crm_lead_id.id, reason='same'))
         wizard.action_apply()
         self.assertEqual(b.crm_lead_id,a.crm_lead_id)
         self.assertEqual((a.attribution_role,b.attribution_role),('primary','assisted'))
+        after = report.report({'page': '00123'})['metrics']
+        self.assertEqual([after[k] for k in keys], [4, 1, 0, 1])
         self.assertEqual(len(a.crm_lead_id.gt_ad_submission_ids),2)
         self.assertEqual(self.run_queue(),0)
 

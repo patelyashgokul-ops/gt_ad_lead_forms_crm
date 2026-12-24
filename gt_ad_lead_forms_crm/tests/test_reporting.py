@@ -208,4 +208,35 @@ class TestIntelligence(AdCase):
         self.assertEqual(len(self.report.report(dict(self.base,offset='15'))['rows']),6)
         self.assertEqual(self.metrics(ad='none')['rate'],None)
 
+    def test_company_currencies(self):
+        self.order(10000)
+        inr = self.env.ref('base.INR')
+        inr.active = True
+        self.b.currency_id = inr
+        self.foreign.write(dict(group_ids=[Command.link(self.env.ref(PREFIX+'finance').id)]))
+        page = self.page.with_company(self.b).create(dict(name='India', external_page_id='9898'))
+        form = self.form.with_company(self.b).create(dict(connection_id=page.id, name='India', external_form_id='1212'))
+        lead = self.env['crm.lead'].with_company(self.b).create(dict(name='India', type='opportunity',
+            company_id=self.b.id, user_id=self.foreign.id, team_id=self.teams[1].id))
+        self.touch('6000', lead, form_id=form.id)
+        partner = self.env['res.partner'].with_company(self.b).create(dict(name='Synthetic customer'))
+        prices = self.env['product.pricelist'].with_company(self.b).create(dict(name='India',currency_id=inr.id))
+        order = self.env['sale.order'].with_company(self.b).create(dict(partner_id=partner.id,
+            user_id=self.foreign.id, opportunity_id=lead.id, pricelist_id=prices.id,
+            order_line=[Command.create(dict(product_id=self.product.id,price_unit=500000,tax_ids=[Command.clear()]))]))
+        order.action_confirm()
+        data = self.report.with_user(self.foreign).report(self.base)
+        self.assertEqual((data['currency'], data['metrics']['value']), ('INR', 500000))
+        self.check(value=10000, orders=1)
+
+    def test_operational_and_mapping(self):
+        self.sub.create(dict(form_id=self.form.id, external_lead_id='5002', mapping_state='issues',
+                             processing_state='failed', submitted_at='2025-01-21 00:00:00'))
+        self.check(submissions=2, imported=1, linked=0)
+        first = self.report.report(self.base)
+        second = self.report.report(dict(self.base,ad='30'))
+        self.assertEqual(first['health'], second['health'])
+        self.assertGreaterEqual(first['health']['mapping'], 1)
+        self.assertEqual(self.report.report(self.base,'mapping')['res_model'], 'gt.ad.submission')
+
 
