@@ -1,4 +1,4 @@
-from collections import defaultdict
+﻿from collections import defaultdict
 from datetime import date, datetime, timedelta
 
 import pytz
@@ -54,7 +54,7 @@ def period(filters, zone):
         raise ValidationError('Select 1 to 366 consecutive days between 1900 and 2200.')
 
     def utc(day):
-        return zone.localize(datetime.combine(day, datetime.min.time)).astimezone(pytz.UTC).replace(tzinfo=None)
+        return zone.localize(datetime.combine(day, datetime.min.time())).astimezone(pytz.UTC).replace(tzinfo=None)
 
     return str(start), str(end), utc(start), utc(end + timedelta(days=1))
 
@@ -71,7 +71,7 @@ def outcome(lead):
 
 def quality(sub):
     if sub.processing_state == 'erased' and not sub.external_ad_id:
-        return 'Erased · limited'
+        return 'Erased Â· limited'
     if sub.traffic == 'organic':
         return 'Organic' if not sub.external_ad_id else 'Review'
     if sub.external_ad_id:
@@ -231,7 +231,7 @@ class Intelligence(models.AbstractModel):
                     if len(options[key]) >= 200 and value != selected.get(key):
                         continue
                     name = sub[key + '_name'] if key in ('ad', 'campaign', 'adset') else None
-                    options[key][value] = f'{name[:80]} · {value}' if name else value
+                    options[key][value] = f'{name[:80]} Â· {value}' if name else value
                 if mismatch:
                     continue
                 row = groups[dims[group]]
@@ -316,3 +316,4 @@ class Intelligence(models.AbstractModel):
                           for v in ('pivot', 'graph')])
         return dict(type='ir.actions.act_window', name=title.title(), res_model=model,
                     views=views, domain=domain, context={'active_test': False, 'create': False})
+

@@ -1,4 +1,4 @@
-import json
+﻿import json
 
 from odoo import Command, fields
 from odoo.exceptions import AccessError, UserError, ValidationError
@@ -12,7 +12,8 @@ class TestIntelligence(AdCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.report = cls.env['gt.ad.intelligence']
+        cls.admin.write(dict(group_ids=[Command.link(cls.env.ref(g).id) for g in (PREFIX+'finance', 'sales_team.group_sale_manager')]))
+        cls.report = cls.env['gt.ad.intelligence'].with_user(cls.admin)
         cls.lead.write(dict(type='opportunity', expected_revenue=99999))
         cls.product = cls.env['product.product'].create(dict(name='Synthetic service', type='service'))
         cls.base = dict(period='custom', start='2025-01-01', end='2025-01-31', group='ad')
@@ -97,7 +98,7 @@ class TestIntelligence(AdCase):
         self.check(orders=0, review=1, value=0)
         with self.assertRaises(AccessError):
             order.gt_ad_review = False
-        order.action_accept_ad_origin()
+        order.with_user(self.admin).action_accept_ad_origin()
         self.assertEqual(self.metrics(ad='40')['value'], 1000)
 
     def test_foreign(self):
@@ -145,7 +146,7 @@ class TestIntelligence(AdCase):
         feb = dict(start='2025-02-01', end='2025-02-28')
         self.assertEqual(self.metrics(**feb)['value'], 0)
         self.assertEqual(self.metrics(mode='activity', **feb)['value'], 123)
-        self.env.user.tz = 'America/New_York'
+        self.admin.tz = 'America/New_York'
         self.check(submissions=2, assisted=1)
 
     def test_access(self):
@@ -205,3 +206,4 @@ class TestIntelligence(AdCase):
         self.assertEqual(data['metrics']['submissions'],21)
         self.assertEqual(len(self.report.report(dict(self.base,offset='15'))['rows']),6)
         self.assertEqual(self.metrics(ad='none')['rate'],None)
+
