@@ -182,8 +182,12 @@ class Intelligence(models.AbstractModel):
         options = defaultdict(dict)
         rates = {}
         selected = {k: filters[k] for k in DIMENSIONS if k in filters}
-        if any(not value for value in selected.values()):
-            raise ValidationError('Empty dimension.')
+        for key, value in selected.items():
+            if not value or (key in ('page', 'form', 'campaign', 'adset', 'ad', 'seller', 'team')
+                             and value != 'unknown' and not (value.isascii() and value.isdecimal())):
+                raise ValidationError('Invalid source or assignment identifier.')
+        if 'platform' in selected and selected['platform'] not in ('facebook', 'instagram', 'unknown'):
+            raise ValidationError('Invalid platform.')
         domain = scope.copy()
         if native:
             domain += ['|', ('crm_lead_id', '=', False), ('crm_lead_id', 'access', 'read')]

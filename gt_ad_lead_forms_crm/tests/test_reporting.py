@@ -206,7 +206,37 @@ class TestIntelligence(AdCase):
         self.assertEqual(len(data['rows']), 15)
         self.assertEqual(data['metrics']['submissions'],21)
         self.assertEqual(len(self.report.report(dict(self.base,offset='15'))['rows']),6)
-        self.assertEqual(self.metrics(ad='none')['rate'],None)
+        self.assertIsNone(self.metrics(ad='999999')['rate'])
+
+    def test_order_rounding_and_archive(self):
+        euro = self.env.ref('base.EUR')
+        euro.active = True
+        self.env['res.currency.rate'].create(dict(company_id=self.a.id, currency_id=euro.id,
+                                                  name='2025-02-09', rate=1/1.104))
+        for _ in range(2):
+            self.order(1, currency=euro)
+        self.order(0)
+        self.lead.action_set_lost()
+        self.check(orders=3, lost=1, value=2.20)
+
+    def test_unauthorized_and_native_views(self):
+        with self.assertRaises(AccessError):
+            self.report.with_user(self.env.ref('base.public_user')).report({})
+        with self.assertRaises(AccessError):
+            self.report.with_user(self.owner).report(self.base, 'failures')
+        for view_id, kind in self.report.report(self.base, 'submissions')['views'][2:]:
+            arch = self.sub.with_user(self.admin).get_view(view_id,kind)['arch']
+            self.assertNotIn('amount_untaxed', arch)
+            self.assertNotIn('crm_lead_id', arch)
+
+    def test_orders_and_invoice_independence(self):
+        self.order(450)
+        unrelated = self.lead.copy()
+        self.order(700, unrelated)
+        self.check(orders=1, value=450)
+        self.env['account.move'].create(dict(move_type='out_refund',partner_id=self.owner.partner_id.id,
+            invoice_line_ids=[Command.create(dict(product_id=self.product.id,price_unit=450))]))
+        self.check(orders=1, value=450)
 
     def test_company_currencies(self):
         self.order(10000)

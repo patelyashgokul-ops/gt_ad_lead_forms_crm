@@ -22,6 +22,7 @@ class SaleOrder(models.Model):
         if 'gt_ad_review' in vals:
             raise AccessError('Use the attribution review action.')
         if 'opportunity_id' in vals:
+            self.check_access('write')
             changed = self.filtered(lambda order: order.state == 'sale'
                                     and order.opportunity_id.id != vals['opportunity_id'])
             if changed:

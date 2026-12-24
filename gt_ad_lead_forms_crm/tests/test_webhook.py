@@ -340,21 +340,23 @@ class TestWebhook(AdCase):
         self.mapping.sudo().create(dict(form_id=self.second.id, source_field_key='email', target_field='email_from'))
         first = self.enqueue()
         second = self.enqueue('487', '32')
-        self.run_queue(response(item()), response(lead('486', platform='fb')), response(item('32')),
-                       response(lead('487', form_id='32', platform='ig')))
+        stamp = '2025-01-04T12:00:00+0000'
+        self.run_queue(response(item()), response(lead('486', platform='fb', created_time=stamp)), response(item('32')),
+                       response(lead('487', form_id='32', platform='ig', created_time=stamp)))
         a, b = first.submission_id, second.submission_id
         self.assertEqual((a.platform, b.platform, b.processing_state), ('facebook','instagram','duplicate_review'))
         report = self.env['gt.ad.intelligence'].with_user(self.owner)
         keys = ('submissions', 'deals', 'pending', 'linked')
-        before = report.report({'page': '00123'})['metrics']
-        self.assertEqual([before[k] for k in keys], [4, 1, 1, 0])  # includes two pending AdCase fixtures
+        scope = dict(page='00123', period='custom', start='2025-01-04', end='2025-01-04')
+        before = report.report(scope)['metrics']
+        self.assertEqual([before[k] for k in keys], [2, 1, 1, 0])
         wizard = self.env['gt.ad.review'].with_user(self.owner).browse(b.with_user(self.owner).action_review()['res_id'])
         wizard.write(dict(choice='link', target_id=a.crm_lead_id.id, reason='same'))
         wizard.action_apply()
         self.assertEqual(b.crm_lead_id,a.crm_lead_id)
         self.assertEqual((a.attribution_role,b.attribution_role),('primary','assisted'))
-        after = report.report({'page': '00123'})['metrics']
-        self.assertEqual([after[k] for k in keys], [4, 1, 0, 1])
+        after = report.report(scope)['metrics']
+        self.assertEqual([after[k] for k in keys], [2, 1, 0, 1])
         self.assertEqual(len(a.crm_lead_id.gt_ad_submission_ids),2)
         self.assertEqual(self.run_queue(),0)
 
