@@ -94,9 +94,12 @@ class TestCallback(HttpCase):
         self.assertEqual(self.post(raw+b' ', sig).status_code, 403)
         self.assertEqual(self.post(raw, mime='text/plain').status_code, 415)
         self.assertEqual(self.post(b'{' ).status_code, 400)
-        # Exercise the controller limit below the transport's early disconnect threshold.
-        with patch.object(webhook, 'MAX_BODY', len(raw)-1):
-            self.assertEqual(self.post(raw).status_code, 413)
+        # Send only the oversized declaration. Sending a body while Odoo closes
+        # the socket can reset a Windows client before it reads the status.
+        oversized = self.url_open(self.path, method='POST', headers={
+            'Host': HOST, 'Connection': 'close', 'Content-Type': 'application/json',
+            'Content-Length': str(webhook.MAX_BODY + 1), 'X-Hub-Signature-256': sig})
+        self.assertEqual(oversized.status_code, 413)
         with self.assertRaises(ValueError):
             webhook.parse(b' '*1048577)
         self.assertEqual(self.post(payload(*[change()]*1001)).status_code, 400)
@@ -407,4 +410,5 @@ class TestWebhook(AdCase):
         self.sub._erase('request')
         with self.assertRaises(Failure), self.mock_http([]):
             sync.single(self.form,self.sub.external_lead_id)
+
 
