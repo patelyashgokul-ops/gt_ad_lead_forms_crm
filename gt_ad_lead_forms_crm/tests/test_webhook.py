@@ -1,4 +1,4 @@
-﻿import hmac
+import hmac
 import json
 import os
 from datetime import timedelta
@@ -169,7 +169,7 @@ class TestWebhook(AdCase):
 
     def test_acquisition_and_replay(self):
         event = self.enqueue(count=10)
-        self.assertEqual(self.run_queue(response(item()), response(lead('486'))), 2)
+        self.assertEqual(self.run_queue(response(item()), response(lead('486', platform='fb'))), 2)
         sub = event.submission_id
         self.assertEqual((event.state, event.deliveries, sub.processing_state, sub.attribution_role),
                          ('completed', 10, 'imported', 'primary'))
@@ -178,12 +178,12 @@ class TestWebhook(AdCase):
         self.assertFalse(self.form.last_successful_sync)
         self.assertEqual(self.enqueue(), event)
         self.assertEqual(self.run_queue(), 0)
-        with self.mock_http([response(item()), response(batch(lead('486')))]):
+        with self.mock_http([response(item()), response(batch(lead('486', platform='fb')))]):
             log = sync.run(self.page, 'retrieve', self.form, scheduled=True)
         self.assertEqual((log.duplicate_count, log.created_count), (1, 0))
         self.assertEqual(len(sub.crm_lead_id.gt_ad_submission_ids), 1)
         report = self.env['gt.ad.intelligence'].with_user(self.owner)
-        metrics = report.report({'form': '31', 'outcome': 'open'})['metrics']
+        metrics = report.report({'form': '31', 'platform': 'facebook'})['metrics']
         self.assertEqual((metrics['submissions'], metrics['deals']), (1, 1))
 
     def test_missed_then_notification(self):
