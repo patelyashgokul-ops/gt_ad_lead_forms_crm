@@ -26,6 +26,7 @@
         "data/cron.xml",
     ],
     "assets": {
+        "web.assets_unit_tests": ["gt_ad_lead_forms_crm/static/tests/*.test.js"],
         "web.assets_backend": ["gt_ad_lead_forms_crm/static/src/dashboard/*"],
     },
     "installable": True,
