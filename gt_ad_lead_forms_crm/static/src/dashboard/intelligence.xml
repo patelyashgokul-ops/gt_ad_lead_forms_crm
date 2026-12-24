@@ -1,0 +1,134 @@
+<templates xml:space="preserve">
+<t t-name="gt_ad_lead_forms_crm.Intelligence">
+    <main class="gt-intel h-100 overflow-auto">
+        <t t-set="d" t-value="this.data()"/>
+        <t t-set="f" t-value="this.filters()"/>
+        <header>
+            <div>
+                <h1>Ad Lead Intelligence</h1>
+                <p>Track enquiries, unique deals and confirmed order value from Meta lead forms.</p>
+                <small t-if="d"><b t-esc="d.company"/> · <t t-esc="d.aggregate ? 'Linked enquiry aggregates only' : 'Records you can access'"/> · Calculated <t t-esc="d.generated"/> UTC</small>
+            </div>
+            <div>
+                <button class="btn btn-secondary" t-on-click="this.reset">Reset</button>
+                <button class="btn btn-primary ms-2" t-att-disabled="this.busy()" t-on-click="() => this.load()">Refresh</button>
+            </div>
+        </header>
+        <p t-if="this.busy()" role="status">Calculating your report…</p>
+        <p t-elif="this.error()" class="alert alert-danger" role="alert">Report unavailable. Check your dates and permissions, then refresh or reset.</p>
+        <t t-elif="d">
+            <t t-set="m" t-value="d.metrics"/>
+            <section class="filters">
+                <label>Period
+                    <select name="period" t-on-change="(ev) => this.change('period', ev.target.value)">
+                        <option t-foreach="Object.keys(this.periods)" t-as="k" t-key="k" t-att-selected="f.period === k" t-att-value="k" t-esc="this.periods[k]"/>
+                    </select>
+                </label>
+                <t t-if="f.period === 'custom'">
+                    <label t-foreach="['start','end']" t-as="k" t-key="k"><t t-esc="k"/>
+                        <input type="date" t-att-name="k" t-att-value="f[k]" t-on-change="(ev) => this.change(k, ev.target.value)"/>
+                    </label>
+                </t>
+                <label t-if="d.finance">Time basis
+                    <select name="mode" t-on-change="(ev) => this.change('mode', ev.target.value)">
+                        <option value="cohort" t-att-selected="f.mode === 'cohort'">Lead cohort</option>
+                        <option value="activity" t-att-selected="f.mode === 'activity'">Orders confirmed in period</option>
+                    </select>
+                </label>
+                <t t-foreach="this.dimensions" t-as="k" t-key="k">
+                    <label t-if="f[k] || d.options[k]"><t t-esc="this.labels[k]"/>
+                        <select t-att-name="k" t-on-change="(ev) => this.change(k, ev.target.value)">
+                            <option value="">All</option>
+                            <option t-foreach="Object.keys(d.options[k] || {})" t-as="v" t-key="v" t-att-selected="f[k] === v" t-att-value="v" t-esc="d.options[k][v]"/>
+                            <option t-if="f[k] &amp;&amp; !d.options[k]?.[f[k]]" t-att-value="f[k]" selected="selected" t-esc="f[k]"/>
+                        </select>
+                    </label>
+                </t>
+            </section>
+            <p><t t-esc="d.start"/> — <t t-esc="d.end"/> · <t t-esc="d.timezone"/> · Switch company in the Odoo company menu.</p>
+            <p t-if="m.submissions === 0" class="alert alert-info">No enquiries were received in the selected scope.</p>
+            <p t-elif="m.deals === 0" class="alert alert-info">No primary attributed deals match these filters.</p>
+            <p t-if="!d.finance" class="alert alert-info">Financial analytics require additional reporting permissions.</p>
+            <p t-if="m.missing" class="alert alert-warning">Incomplete value · <t t-esc="m.missing"/> orders excluded from value. Review historical currency rates.</p>
+            <p t-if="m.review" class="alert alert-warning">Reassigned orders excluded. Ask a sales manager to verify the opportunity and approve attribution on the order.</p>
+            <p t-if="m.orders === 0">No eligible confirmed sales orders in this scope.</p>
+            <div t-foreach="[['submissions','imported','linked'],['deals','won','rate'],['orders','value']]" t-as="keys" t-key="keys[0]">
+                <t t-if="keys[0] in m">
+                    <h2 t-esc="['Acquisition activity','Current outcomes of the selected lead cohort', f.mode === 'activity' ? 'Orders confirmed in period' : 'Current sales value from selected lead cohort'][keys_index]"/>
+                    <div class="cards">
+                        <button t-foreach="keys" t-as="k" t-key="k" t-att-data-kpi="k" t-att-title="this.tips[k]"
+                                t-att-disabled="!d.drill.includes(k)" t-on-click="() => this.open(k)">
+                            <span t-esc="this.labels[k]"/><strong t-esc="this.format(k,m[k])"/>
+                        </button>
+                    </div>
+                </t>
+            </div>
+            <div class="details">
+                <t t-foreach="['pending','fallback','erased','incomplete','lead','open','lost','archived','closed','coverage','assisted','existing','missing','review']" t-as="k" t-key="k">
+                    <button t-if="k in m" t-att-title="this.tips[k]" t-att-disabled="!d.drill.includes(k)" t-on-click="() => this.open(k)">
+                        <t t-esc="this.labels[k]"/> <b t-esc="this.format(k,m[k])"/>
+                    </button>
+                </t>
+            </div>
+            <div class="charts" t-if="m.submissions">
+                <section t-if="m.deals">
+                    <h2>Primary cohort · current stages</h2>
+                    <div class="bar" t-foreach="['deals','opportunities','won']" t-as="k" t-key="k">
+                        <span t-esc="this.labels[k]"/><progress t-att-value="m[k]" t-att-max="m.deals"/><b><t t-esc="m[k]"/> / <t t-esc="m.deals"/></b>
+                    </div>
+                </section>
+                <section>
+                    <h2>Enquiries by platform</h2>
+                    <div class="bar" t-foreach="Object.keys(d.platforms)" t-as="k" t-key="k">
+                        <span t-esc="k"/><progress t-att-value="d.platforms[k]" t-att-max="m.submissions"/><b><t t-esc="d.platforms[k]"/> / <t t-esc="m.submissions"/></b>
+                    </div>
+                </section>
+            </div>
+            <section>
+                <header>
+                    <h2>Source performance</h2>
+                    <div class="filters">
+                        <label>Group by
+                            <select name="group" t-on-change="(ev) => this.change('group', ev.target.value)">
+                                <option t-foreach="Object.keys(d.options)" t-as="k" t-key="k" t-att-value="k" t-att-selected="f.group === k" t-esc="this.labels[k]"/>
+                            </select>
+                        </label>
+                        <label>Highest first
+                            <select name="sort" t-on-change="(ev) => this.change('sort', ev.target.value)">
+                                <option t-foreach="d.sort" t-as="k" t-key="k" t-att-value="k" t-att-selected="f.sort === k" t-esc="this.labels[k]"/>
+                            </select>
+                        </label>
+                    </div>
+                </header>
+                <p>Choose a row to filter the report. Assists count distinct deals within each group and can overlap. Only the primary source receives order value.</p>
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead><tr><th t-esc="this.labels[f.group]"/><th t-foreach="this.columns" t-as="k" t-key="k" t-esc="this.labels[k]"/></tr></thead>
+                        <tbody>
+                            <tr t-foreach="d.rows" t-as="r" t-key="r.key">
+                                <td><button class="btn btn-link" t-on-click="() => this.change(f.group,r.key)" t-esc="r.label"/></td>
+                                <td t-foreach="this.columns" t-as="k" t-key="k" t-esc="this.format(k,r[k])"/>
+                            </tr>
+                        </tbody>
+                        <tfoot><tr><th>All results</th><th t-foreach="this.columns" t-as="k" t-key="k" t-esc="this.format(k,m[k])"/></tr></tfoot>
+                    </table>
+                </div>
+                <t t-set="offset" t-value="Number(f.offset || 0)"/>
+                <button class="btn btn-secondary" t-att-disabled="!offset" t-on-click="() => this.load({...f,offset:String(offset-15)})">Previous</button>
+                <span class="mx-2"><t t-esc="d.size"/> groups</span>
+                <button class="btn btn-secondary" t-att-disabled="offset+15 >= d.size" t-on-click="() => this.load({...f,offset:String(offset+15)})">Next</button>
+            </section>
+            <section t-if="Object.keys(d.health).length">
+                <h2>Current Integration Health · all dates and sources</h2>
+                <p t-if="!d.health.connections">Connect an authorized Meta Page to start receiving lead form enquiries.</p>
+                <div class="details">
+                    <button t-foreach="Object.keys(d.health)" t-as="k" t-key="k" t-att-disabled="['sync','received'].includes(k)"
+                            t-att-class="k === 'failures' &amp;&amp; d.health[k] ? 'text-danger' : ''" t-on-click="() => this.open(k)">
+                        <t t-esc="this.labels[k]"/> <b t-esc="this.format(k,d.health[k])"/>
+                    </button>
+                </div>
+            </section>
+        </t>
+    </main>
+</t>
+</templates>

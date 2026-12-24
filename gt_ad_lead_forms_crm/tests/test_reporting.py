@@ -127,6 +127,7 @@ class TestIntelligence(AdCase):
         self.check(open=1, rate=0, closed=None, value=0)
         self.lead.action_set_won()
         self.check(won=1, rate=100, closed=100, value=0)
+        self.lead.stage_id = self.env['crm.stage'].search([('is_won', '=', False)], limit=1)
         self.lead.action_set_lost()
         self.check(lost=1, rate=0, closed=0)
         self.lead.write(dict(active=True, stage_id=self.env['crm.stage'].search([('is_won','=',False)],limit=1).id))
@@ -206,4 +207,5 @@ class TestIntelligence(AdCase):
         self.assertEqual(data['metrics']['submissions'],21)
         self.assertEqual(len(self.report.report(dict(self.base,offset='15'))['rows']),6)
         self.assertEqual(self.metrics(ad='none')['rate'],None)
+
 

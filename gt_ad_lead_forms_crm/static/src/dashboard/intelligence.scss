@@ -1,0 +1,42 @@
+.gt-intel {
+    background: var(--o-view-background-color, #f1f4f8);
+    padding: clamp(14px, 3vw, 44px);
+    font-variant-numeric: tabular-nums;
+    > * { max-width: 1540px; margin: 0 auto 16px; }
+    header, .filters, .details { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    header { justify-content: space-between; margin-bottom: 16px; }
+    h1 { font-size: 26px; font-weight: 700; letter-spacing: -.6px; }
+    h2 { font-size: 16px; font-weight: 600; margin-bottom: 12px; }
+    p, small { color: var(--body-secondary-color, #53667b); }
+    section, .cards button, .details button {
+        background: var(--body-bg, white);
+        color: inherit;
+        border: 1px solid var(--border-color, #dce3eb);
+        border-radius: 12px;
+        padding: 18px;
+    }
+    .filters {
+        label { display: grid; gap: 5px; flex: 1 1 122px; min-width: 0; text-transform: capitalize; }
+        select, input { background: var(--body-bg, white); color: inherit; padding: 7px; border-radius: 6px;
+            border: 1px solid var(--border-color, #ccd6df); width: 100%; min-width: 108px; }
+    }
+    .cards, .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 14px; }
+    .cards button { text-align: left; border-top: 3px solid #366899; }
+    .cards strong { font-size: 25px; display: block; margin-top: 6px; overflow-wrap: anywhere; }
+    .cards [data-kpi=won] { border-top-color: #188564; }
+    .details button { padding: 7px 12px; }
+    .details b { margin-left: 6px; }
+    button:enabled:hover { border-color: #487ead; }
+    .bar { display: grid; grid-template-columns: 35% 1fr auto; align-items: center; margin: 10px 0; gap: 12px; text-transform: capitalize; }
+    progress { accent-color: #3677b5; width: 100%; height: 14px; }
+    td, th { text-align: right; vertical-align: middle; }
+    td:first-child, th:first-child { text-align: left; }
+    td { white-space: nowrap; }
+    @media (max-width: 600px) {
+        .cards { grid-template-columns: 1fr; gap: 6px; }
+        .cards button { padding: 10px; }
+        .cards strong { font-size: 21px; }
+        .bar { grid-template-columns: 1fr auto; }
+        progress { grid-row: 2; grid-column: 1 / 3; }
+    }
+}

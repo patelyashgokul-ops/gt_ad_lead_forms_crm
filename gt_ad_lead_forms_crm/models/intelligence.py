@@ -71,7 +71,7 @@ def outcome(lead):
 
 def quality(sub):
     if sub.processing_state == 'erased' and not sub.external_ad_id:
-        return 'Erased Â· limited'
+        return 'Erased · limited'
     if sub.traffic == 'organic':
         return 'Organic' if not sub.external_ad_id else 'Review'
     if sub.external_ad_id:
@@ -231,7 +231,7 @@ class Intelligence(models.AbstractModel):
                     if len(options[key]) >= 200 and value != selected.get(key):
                         continue
                     name = sub[key + '_name'] if key in ('ad', 'campaign', 'adset') else None
-                    options[key][value] = f'{name[:80]} Â· {value}' if name else value
+                    options[key][value] = f'{name[:80]} · {value}' if name else value
                 if mismatch:
                     continue
                 row = groups[dims[group]]
@@ -316,4 +316,5 @@ class Intelligence(models.AbstractModel):
                           for v in ('pivot', 'graph')])
         return dict(type='ir.actions.act_window', name=title.title(), res_model=model,
                     views=views, domain=domain, context={'active_test': False, 'create': False})
+
 
