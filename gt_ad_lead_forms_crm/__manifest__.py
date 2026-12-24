@@ -22,8 +22,12 @@
         "views/crm_lead_views.xml",
         "views/webhook.xml",
         "views/menus.xml",
+        "views/intelligence.xml",
         "data/cron.xml",
     ],
+    "assets": {
+        "web.assets_backend": ["gt_ad_lead_forms_crm/static/src/dashboard/*"],
+    },
     "installable": True,
     "application": False,
     "auto_install": False,

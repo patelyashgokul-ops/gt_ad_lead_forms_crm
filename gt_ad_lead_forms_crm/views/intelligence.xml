@@ -1,0 +1,47 @@
+<odoo>
+    <record id="group_finance" model="res.groups">
+        <field name="name">Ad Lead Financial Reporting</field>
+    </record>
+    <record id="order_review" model="ir.ui.view">
+        <field name="name">sale.order.ad.review</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <header position="inside">
+                <field name="gt_ad_review" invisible="1"/>
+                <button name="action_accept_ad_origin" type="object" string="Approve ad attribution"
+                        groups="gt_ad_lead_forms_crm.group_finance"
+                        invisible="not gt_ad_review or state != 'sale'"
+                        confirm="Confirm that this order belongs to the current opportunity’s primary enquiry? This records your approval."/>
+            </header>
+        </field>
+    </record>
+    <record id="submission_pivot" model="ir.ui.view">
+        <field name="name">gt.ad.submission.pivot</field>
+        <field name="model">gt.ad.submission</field>
+        <field name="arch" type="xml">
+            <pivot string="Enquiries by advertisement">
+                <field name="external_campaign_id" type="row"/>
+                <field name="external_ad_id" type="row"/>
+                <field name="platform" type="col"/>
+                <field name="processing_attempt_count" invisible="1"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="submission_graph" model="ir.ui.view">
+        <field name="name">gt.ad.submission.graph</field>
+        <field name="model">gt.ad.submission</field>
+        <field name="arch" type="xml">
+            <graph string="Enquiries by advertisement">
+                <field name="external_ad_id"/>
+                <field name="processing_attempt_count" invisible="1"/>
+            </graph>
+        </field>
+    </record>
+    <record id="action_intelligence" model="ir.actions.client">
+        <field name="name">Ad Lead Intelligence</field>
+        <field name="tag">gt_ad_lead_forms_crm.intelligence</field>
+    </record>
+    <menuitem id="menu_intelligence" name="Dashboard" parent="menu_ad" sequence="1"
+              groups="group_manager,group_sales,group_analyst" action="action_intelligence"/>
+</odoo>

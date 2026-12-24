@@ -24,8 +24,8 @@ class Submission(Identity, RestrictedExport, models.Model):
     external_adset_id = fields.Char()
     external_ad_id = fields.Char()
     platform = fields.Selection(PLATFORM, required=True, default='unknown')
-    submitted_at = fields.Datetime()
-    received_at = fields.Datetime(default=fields.Datetime.now, required=True)
+    submitted_at = fields.Datetime(index=True)
+    received_at = fields.Datetime(default=fields.Datetime.now, required=True, index=True)
     crm_lead_id = fields.Many2one('crm.lead', ondelete='restrict', check_company=True, index=True,
                                   groups=PERSONAL)
     processing_state = fields.Selection([
