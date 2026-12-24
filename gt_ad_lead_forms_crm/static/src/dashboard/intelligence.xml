@@ -26,8 +26,9 @@
                 </label>
                 <t t-if="f.period === 'custom'">
                     <label t-foreach="['start','end']" t-as="k" t-key="k"><t t-esc="k"/>
-                        <input type="date" t-att-name="k" t-att-value="f[k]" t-on-change="(ev) => this.change(k, ev.target.value)"/>
+                        <input type="date" t-att-name="k" t-att-value="f[k]"/>
                     </label>
+                    <button class="btn btn-primary" t-on-click="this.applyDates">Apply dates</button>
                 </t>
                 <label t-if="d.finance">Time basis
                     <select name="mode" t-on-change="(ev) => this.change('mode', ev.target.value)">
@@ -113,10 +114,10 @@
                         <tfoot><tr><th>All results</th><th t-foreach="this.columns" t-as="k" t-key="k" t-esc="this.format(k,m[k])"/></tr></tfoot>
                     </table>
                 </div>
-                <t t-set="offset" t-value="Number(f.offset || 0)"/>
-                <button class="btn btn-secondary" t-att-disabled="!offset" t-on-click="() => this.load({...f,offset:String(offset-15)})">Previous</button>
+                <t t-set="offset" t-value="this.offset"/>
+                <button class="btn btn-secondary" t-att-disabled="!offset" t-on-click="() => this.load({...f,offset:(offset-15).toString()})">Previous</button>
                 <span class="mx-2"><t t-esc="d.size"/> groups</span>
-                <button class="btn btn-secondary" t-att-disabled="offset+15 >= d.size" t-on-click="() => this.load({...f,offset:String(offset+15)})">Next</button>
+                <button class="btn btn-secondary" t-att-disabled="offset+15 >= d.size" t-on-click="() => this.load({...f,offset:(offset+15).toString()})">Next</button>
             </section>
             <section t-if="Object.keys(d.health).length">
                 <h2>Current Integration Health · all dates and sources</h2>

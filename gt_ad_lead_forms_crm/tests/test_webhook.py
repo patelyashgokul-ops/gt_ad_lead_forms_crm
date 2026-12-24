@@ -1,4 +1,4 @@
-import hmac
+﻿import hmac
 import json
 import os
 from datetime import timedelta
@@ -183,7 +183,7 @@ class TestWebhook(AdCase):
         self.assertEqual((log.duplicate_count, log.created_count), (1, 0))
         self.assertEqual(len(sub.crm_lead_id.gt_ad_submission_ids), 1)
         report = self.env['gt.ad.intelligence'].with_user(self.owner)
-        metrics = report.report({'form': '31'})['metrics']
+        metrics = report.report({'form': '31', 'outcome': 'open'})['metrics']
         self.assertEqual((metrics['submissions'], metrics['deals']), (1, 1))
 
     def test_missed_then_notification(self):
@@ -419,5 +419,6 @@ class TestWebhook(AdCase):
         self.sub._erase('request')
         with self.assertRaises(Failure), self.mock_http([]):
             sync.single(self.form,self.sub.external_lead_id)
+
 
 

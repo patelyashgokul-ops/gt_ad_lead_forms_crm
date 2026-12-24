@@ -94,6 +94,16 @@ export class Intelligence extends Component {
         return this.load(next);
     }
 
+    get offset() {
+        return Number(this.filters().offset || 0);
+    }
+
+    applyDates(event) {
+        const bar = event.currentTarget.closest(".filters");
+        this.load({ ...this.filters(), start: bar.querySelector("[name=start]").value,
+            end: bar.querySelector("[name=end]").value, offset: "0" });
+    }
+
     reset() {
         return this.load(defaults);
     }

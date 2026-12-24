@@ -20,7 +20,7 @@
         select, input { background: var(--body-bg, white); color: inherit; padding: 7px; border-radius: 6px;
             border: 1px solid var(--border-color, #ccd6df); width: 100%; min-width: 108px; }
     }
-    .cards, .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 14px; }
+    .cards, .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 14px; }
     .cards button { text-align: left; border-top: 3px solid #366899; }
     .cards strong { font-size: 25px; display: block; margin-top: 6px; overflow-wrap: anywhere; }
     .cards [data-kpi=won] { border-top-color: #188564; }
