@@ -424,3 +424,70 @@ class TestWebhook(AdCase):
 
 
 
+    def test_solar_order_journey(self):
+        """Follow two mocked channel deliveries through native Sales and review."""
+        self.a.name = 'Solar Solutions Ltd.'
+        self.owner.write(dict(group_ids=[Command.link(self.env.ref(g).id)
+                                         for g in (PREFIX+'finance', 'sales_team.group_sale_manager')]))
+        report = self.env['gt.ad.intelligence'].with_user(self.owner)
+        filters = dict(page='00123', campaign='501', group='ad')
+        rows = [lead(str(10001+i), ad_id=ad, ad_name=name, platform=channel, campaign_id='501',
+                     field_data=[dict(name='email', values=[email])])
+                for i, (ad, name, channel, email) in enumerate([
+                    ('101', 'A101', 'fb', 'demo.customer@example.com'),
+                    ('205', 'B205', 'ig', 'Demo.Customer@EXAMPLE.COM'),
+                    ('205', 'B205', 'ig', 'demo.customer@example.com')])]
+
+        def acquire(row):
+            event = self.enqueue(row['id'])
+            self.assertEqual(self.run_queue(response(item()), response(row)), 2)
+            return event.submission_id
+
+        def check(**expected):
+            metrics = report.report(filters)['metrics']
+            self.assertEqual({k: metrics[k] for k in expected}, expected)
+
+        def decide(sub, **values):
+            wizard = self.env['gt.ad.review'].with_user(self.owner).browse(
+                sub.with_user(self.owner).action_review()['res_id'])
+            wizard.write(values)
+            wizard.action_apply()
+
+        first = acquire(rows[0])
+        deal = first.crm_lead_id
+        self.assertEqual((deal.type, deal.email_from, first.ad_name),
+                         ('opportunity', 'demo.customer@example.com', 'A101'))
+        check(submissions=1, deals=1)
+        second = acquire(rows[1])
+        check(submissions=2, deals=1, pending=1)
+        decide(second, choice='link', reason='same', target_id=deal.id)
+        check(submissions=2, deals=1, pending=0, linked=1, assisted=1)
+        product = self.env['product.product'].create(dict(name='Solar service', type='service'))
+        orders = self.env['sale.order'].create([
+            dict(partner_id=self.owner.partner_id.id, opportunity_id=deal.id,
+                 order_line=[Command.create(dict(product_id=product.id, price_unit=price,
+                                                 tax_ids=[Command.clear()]))]) for price in (3000, 2000)])
+        check(orders=0, value=0)
+        orders.action_confirm()
+        self.assertEqual(orders.currency_id, self.env.ref('base.USD'))
+        check(orders=2, value=5000)
+        self.assertEqual({r['key']: (r['deals'], r['assisted'], r['value'])
+                          for r in report.report(filters)['rows']}, {'101': (1, 0, 5000), '205': (0, 1, 0)})
+        for scheduled in (False, True):
+            for row in rows[:2]:
+                self.enqueue(row['id'], count=3)
+            self.assertEqual(self.run_queue(), 0)
+            with self.mock_http([response(item()), response(batch(*rows[:2]))]):
+                log = sync.run(self.page, 'retrieve', self.form, scheduled=scheduled)
+            self.assertEqual((log.duplicate_count, log.created_count), (2, 0))
+        check(submissions=2, deals=1, orders=2, value=5000)
+        orders[1]._action_cancel()
+        check(orders=1, value=3000)
+        third = acquire(rows[2])
+        decide(third, choice='separate', reason='different')
+        check(submissions=3, deals=2, pending=0, orders=1, value=3000)
+        self.assertNotEqual(third.crm_lead_id, deal)
+        for key, records in [('orders', orders[0]), ('value', orders[0]), ('deals', deal | third.crm_lead_id),
+                             ('assisted', deal), ('linked', second), ('submissions', first | second | third)]:
+            self.assertCountEqual(report.report(filters, key)['domain'][0][2], records.ids)
+        self.assertEqual(report.report(dict(filters, ad='205'))['metrics']['value'], 0)

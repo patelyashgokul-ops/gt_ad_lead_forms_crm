@@ -18,12 +18,16 @@ class IdentityIndex(models.Model):
     _source = models.Constraint('CHECK (num_nonnulls(lead_id, submission_id) = 1)')
 
     def _refresh(self, leads):
-        for lead in leads.sudo():
+        # Stable lock order and one statement per batch, including CRM imports.
+        leads = leads.sudo().browse(sorted(set(leads.ids)))
+        for start in range(0, len(leads), 500):
+            batch = leads[start:start + 500]
             self.env.cr.execute("""
-                INSERT INTO gt_ad_identity (lead_id, email, phone) VALUES (%s,%s,%s)
+                INSERT INTO gt_ad_identity (lead_id, email, phone)
+                SELECT * FROM unnest(%s::int[], %s::text[], %s::text[])
                 ON CONFLICT (lead_id) DO UPDATE SET email=excluded.email, phone=excluded.phone
-            """, (lead.id, email_key(lead.email_from)[0] or None,
-                  phone_key(lead.phone, lead.country_id)[0] or None), log_exceptions=False)
+            """, (batch.ids, [email_key(lead.email_from)[0] or None for lead in batch],
+                  [phone_key(lead.phone, lead.country_id)[0] or None for lead in batch]), log_exceptions=False)
         self.invalidate_model(['email', 'phone'])
 
     def _backfill(self, limit=250):

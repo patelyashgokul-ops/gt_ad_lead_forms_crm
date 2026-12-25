@@ -86,9 +86,11 @@ class LeadForm(Identity, models.Model):
     pending_count = fields.Integer(compute='_pending')
 
     def _pending(self):
+        counts = dict(self.env['gt.ad.submission']._read_group(
+            [('form_id', 'in', self.ids), ('processing_state', '=', 'pending')],
+            ['form_id'], ['__count']))
         for form in self:
-            form.pending_count = self.env['gt.ad.submission'].search_count([
-                ('form_id', '=', form.id), ('processing_state', '=', 'pending')])
+            form.pending_count = counts.get(form, 0)
 
     def action_refresh(self):
         return sync.summary(sync.run(self.connection_id, 'refresh', self))

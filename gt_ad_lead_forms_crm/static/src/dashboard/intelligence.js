@@ -109,8 +109,11 @@ export class Intelligence extends Component {
     }
 
     async open(key) {
+        const ticket = this.version;
         const action = await this.orm.call("gt.ad.intelligence", "report", [this.filters(), key]);
-        await this.action.doAction(action);
+        if (ticket === this.version) {
+            await this.action.doAction(action);
+        }
     }
 
     format(key, value) {

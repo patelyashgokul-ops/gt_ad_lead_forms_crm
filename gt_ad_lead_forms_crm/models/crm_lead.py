@@ -29,10 +29,10 @@ class Lead(models.Model):
 
     @api.constrains('company_id', 'team_id', 'user_id', 'partner_id')
     def _ad_company(self):
-        for lead in self:
+        for company, leads in self.grouped('company_id').items():
             # Check only existence, including links invisible to the CRM editor.
             if self.env['gt.ad.submission'].sudo().search_count([
-                    ('crm_lead_id', '=', lead.id), ('company_id', '!=', lead.company_id.id)], limit=1):
+                    ('crm_lead_id', 'in', leads.ids), ('company_id', '!=', company.id)], limit=1):
                 raise ValidationError('Linked enquiries require the original company.')
 
 
