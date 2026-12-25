@@ -4,6 +4,13 @@
         <field name="model">crm.lead</field>
         <field name="inherit_id" ref="crm.crm_lead_view_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_ad_enquiries" type="object" class="oe_stat_button" icon="fa-inbox"
+                        groups="gt_ad_lead_forms_crm.group_sales,gt_ad_lead_forms_crm.group_manager"
+                        invisible="not gt_ad_submission_count">
+                    <field name="gt_ad_submission_count" widget="statinfo" string="Ad Enquiries"/>
+                </button>
+            </xpath>
             <xpath expr="//notebook" position="inside">
                 <page string="Ad Lead History" name="ad_history" groups="gt_ad_lead_forms_crm.group_sales,gt_ad_lead_forms_crm.group_manager">
                     <group>

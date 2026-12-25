@@ -68,6 +68,9 @@ class TestSecurity(AdCase):
         lead = self.lead.with_user(self.owner)
         self.assertEqual(lead.gt_ad_submission_count, 1)
         self.assertEqual(lead.gt_ad_submission_ids.ids, self.sub.ids)
+        self.assertEqual(lead.action_ad_enquiries()['domain'], [('id', 'in', self.sub.ids)])
+        with self.assertRaises(AccessError):
+            self.lead.with_user(self.other).action_ad_enquiries()
         self.assertTrue(self.answer.with_user(self.owner).read(['answer_text']))
         self.assertFalse(self.pending.with_user(self.owner).has_access('read'))
         with self.assertRaises(AccessError):

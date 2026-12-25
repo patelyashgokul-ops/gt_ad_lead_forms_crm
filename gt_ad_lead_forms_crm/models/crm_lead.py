@@ -15,6 +15,14 @@ class Lead(models.Model):
     gt_ad_primary_adset_id = fields.Char(compute='_ad_history', groups=PERSONAL)
     gt_ad_primary_ad_id = fields.Char(compute='_ad_history', groups=PERSONAL)
 
+    def action_ad_enquiries(self):
+        self.ensure_one()
+        self.check_access('read')
+        self.check_field_access(self._fields['gt_ad_submission_ids'], 'read')
+        action = self.env['ir.actions.actions']._for_xml_id('gt_ad_lead_forms_crm.action_submission')
+        action['domain'] = [('id', 'in', self.gt_ad_submission_ids.ids)]
+        return action
+
     @api.depends_context('uid', 'company')
     @api.depends('gt_ad_submission_ids.attribution_role')
     def _ad_history(self):
