@@ -275,6 +275,18 @@ class TestAcquisition(AdCase):
 
     def test_043_atomic(self):
         self.enable()
+        original = sync.revalidate
+
+        def interrupt(sub):
+            self.assertEqual(len(sub.answer_ids), 2)
+            original(sub)
+            sub.env.flush_all()
+            raise UserError('Simulated failure after storing answers')
+
+        with patch.object(sync, 'revalidate', side_effect=interrupt), self.assertRaises(UserError):
+            sync.persist(self.form, *sync.parse(self.form, lead()))
+        self.assertFalse(self.stored())
+        self.assertFalse(self.answer.search([('submission_id.external_lead_id', '=', '12345')]))
         self.acquire(batch(lead()))
         self.assertEqual(len(self.stored().answer_ids), 2)
 
