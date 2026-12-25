@@ -95,6 +95,9 @@ class TestRoleRPC(HttpCase):
                 self.rpc(sub, 'export_data', self.sub.ids, ['external_lead_id'], error=denied)
                 self.rpc(self.page._name, 'read', self.page.ids, ['credential_reference'],
                          error=None if role == 'admin' else denied)
+                self.rpc(self.form._name, 'action_sync', self.form.ids,
+                         error='UserError' if manager else denied)
+                self.rpc(sub, 'action_process', self.sub.ids, error=None if manager else denied)
                 self.rpc(sub, 'action_erasure', self.sub.ids, error=None if role == 'admin' else denied)
                 review = self.rpc(sub, 'action_review', self.pending.ids, error=None if manager else denied)
                 if manager:
