@@ -9,7 +9,8 @@
     "price": 79.0,
     "currency": "USD",
     "license": "OPL-1",
-    "live_test_url": "mailto:patelyash.gokul@gmail.com?subject=Schedule%20Demo%20-%20Ad%20Lead%20Forms%20to%20CRM&body=Please%20schedule%20a%20demo%20of%20Ad%20Lead%20Forms%20to%20CRM.",
+    "images": ["static/description/banner.gif"],
+    "live_test_url": "https://mail.google.com/mail/?view=cm&fs=1&to=patelyash.gokul%40gmail.com&su=Schedule%20Demo%20-%20Ad%20Lead%20Forms%20to%20CRM",
     "external_dependencies": {"python": ["phonenumbers"]},
     "depends": ["crm", "sale_crm"],
     "data": [
