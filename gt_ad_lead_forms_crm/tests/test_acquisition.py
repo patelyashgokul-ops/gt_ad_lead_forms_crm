@@ -243,6 +243,8 @@ class TestAcquisition(AdCase):
         self.enable()
         self.acquire(batch(lead(platform='fb', campaign_id='1', adset_id='2', ad_id='3')))
         self.assertEqual(self.stored().platform, 'facebook')
+        row = self.stored()
+        self.assertEqual((row.external_campaign_id, row.external_adset_id, row.external_ad_id), ('1', '2', '3'))
         self.assertEqual(self.stored().metadata_state, 'available')
 
     def test_037_instagram(self):

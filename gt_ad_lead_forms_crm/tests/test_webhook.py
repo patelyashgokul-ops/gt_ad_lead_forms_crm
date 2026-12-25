@@ -229,6 +229,22 @@ class TestWebhook(AdCase):
         self.assertEqual((event.state,event.attempts), ('completed',2))
         self.assertIn('provider', event.history)
 
+    def test_mapping_issue_retries_locally_only(self):
+        self.mapping.required = True
+        event = self.enqueue()
+        self.assertEqual(self.run_queue(response(item()), response(lead('486', field_data=[]))), 2)
+        sub = event.submission_id
+        self.assertEqual((event.state, sub.mapping_state, sub.processing_state),
+                         ('completed', 'issues', 'failed'))
+        self.assertEqual(self.enqueue(), event)
+        self.assertEqual(self.run_queue(), 0)
+        self.mapping.required = False
+        with self.mock_http([]) as provider:
+            sub.with_user(self.owner).action_process()
+            provider.assert_not_called()
+        self.assertEqual((sub.processing_state, sub.attribution_role), ('imported', 'primary'))
+        self.assertEqual(event.attempts, 1)
+
     def test_budget(self):
         event = self.enqueue()
         for i in range(5):

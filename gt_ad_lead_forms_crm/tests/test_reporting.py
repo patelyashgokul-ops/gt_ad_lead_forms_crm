@@ -186,6 +186,24 @@ class TestIntelligence(AdCase):
         self.check(erased=1, deals=1)
         self.assertFalse(self.first.ad_name)
 
+    def test_erased_unknown_source_and_orders(self):
+        order = self.order(450)
+        additional = self.touch('5099', self.lead, False, 'assisted', traffic=False)
+        additional._erase('request')
+        self.first._erase('request')
+        self.check(deals=1, erased=2, incomplete=1, orders=1, value=450)
+        limited = self.metrics(quality='Erased · limited')
+        self.assertEqual((limited['submissions'], limited['assisted'], limited['value']), (1, 1, 0))
+        self.assertEqual((order.state, order.opportunity_id, order.amount_untaxed), ('sale', self.lead, 450))
+
+    def test_distinct_win_rate_denominators(self):
+        for key in ('5011', '5012', '5013'):
+            deal = self.lead.copy()
+            self.touch(key, deal)
+        self.lead.action_set_won()
+        deal.action_set_lost()
+        self.check(opportunities=4, open=2, won=1, lost=1, rate=25, closed=50, orders=0, value=0)
+
     def test_merge(self):
         other = self.lead.copy()
         self.touch('5002', other, '40')
