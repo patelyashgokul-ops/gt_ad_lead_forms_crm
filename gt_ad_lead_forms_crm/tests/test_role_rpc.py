@@ -30,13 +30,19 @@ class TestRoleRPC(HttpCase):
         cls.page = cls.env['gt.ad.connection'].create(dict(name='RPC', external_page_id='812001'))
         cls.form = cls.env['gt.ad.form'].create(dict(
             name='RPC', connection_id=cls.page.id, external_form_id='812002'))
+        cls.env['gt.ad.form.mapping'].create(dict(
+            form_id=cls.form.id, source_field_key='email', target_field='email_from'))
         cls.deal = cls.env['crm.lead'].create(dict(
-            name='RPC deal', type='opportunity', company_id=company.id, user_id=cls.users['sales'].id))
+            name='RPC deal', type='opportunity', company_id=company.id,
+            email_from='rpc.fixture@example.invalid', user_id=cls.users['sales'].id))
         cls.sub = cls.env['gt.ad.submission'].create(dict(
             form_id=cls.form.id, external_lead_id='812003', crm_lead_id=cls.deal.id,
             attribution_role='primary', processing_state='imported', primary_assigned_at=fields.Datetime.now()))
         cls.answer = cls.env['gt.ad.submission.answer'].create(dict(
             submission_id=cls.sub.id, source_field_key='city', answer_value=['Sample City']))
+        cls.pending = cls.env['gt.ad.submission'].create(dict(
+            form_id=cls.form.id, external_lead_id='812007', processing_state='duplicate_review',
+            answer_ids=[Command.create(dict(source_field_key='email', answer_value=[cls.deal.email_from]))]))
         app = cls.env['gt.ad.webhook.config'].create(dict(name='RPC', external_app_id='812004'))
         cls.event = cls.env['gt.ad.webhook.event'].create(dict(
             company_id=company.id, config_id=app.id, connection_id=cls.page.id,
@@ -80,13 +86,19 @@ class TestRoleRPC(HttpCase):
                 if personal:
                     self.assertEqual(answers[0]['answer_value'], ['Sample City'])
                 self.rpc(sub, 'create', dict(form_id=self.form.id, external_lead_id='812006'), error=denied)
+                imported = self.rpc(sub, 'load', ['form_id/.id', 'external_lead_id'],
+                                    [[str(self.form.id), '812006']])
+                self.assertFalse(imported['ids'])
+                self.assertTrue(imported['messages'])
                 self.rpc(sub, 'write', self.sub.ids, dict(attribution_role='assisted'), error=denied)
                 self.rpc(sub, 'unlink', self.sub.ids, error=denied)
                 self.rpc(sub, 'export_data', self.sub.ids, ['external_lead_id'], error=denied)
                 self.rpc(self.page._name, 'read', self.page.ids, ['credential_reference'],
                          error=None if role == 'admin' else denied)
                 self.rpc(sub, 'action_erasure', self.sub.ids, error=None if role == 'admin' else denied)
-                self.rpc(sub, 'action_review', self.sub.ids, error='UserError' if manager else denied)
+                review = self.rpc(sub, 'action_review', self.pending.ids, error=None if manager else denied)
+                if manager:
+                    self.assertEqual(review['res_model'], 'gt.ad.review')
                 self.rpc(self.event._name, 'action_retry', self.event.ids, error='UserError' if manager else denied)
                 action = self.rpc('crm.lead', 'action_ad_enquiries', self.deal.ids,
                                   error=None if personal else denied)
@@ -95,7 +107,7 @@ class TestRoleRPC(HttpCase):
                 filters = dict(form='812002')
                 report = self.rpc('gt.ad.intelligence', 'report', filters, error=acl)
                 if not acl:
-                    self.assertEqual(report['metrics']['submissions'], int(visible))
+                    self.assertEqual(report['metrics']['submissions'], int(visible) + int(manager))
                     self.assertEqual('value' in report['metrics'], role == 'finance')
                 self.rpc('gt.ad.intelligence', 'report', filters, 'orders',
                          error=None if role == 'finance' else denied)
@@ -104,3 +116,4 @@ class TestRoleRPC(HttpCase):
         self.assertEqual(self.sub.attribution_role, 'primary')
         self.assertEqual(self.event.state, 'failed')
         self.assertEqual(self.answer.answer_value, ['Sample City'])
+        self.assertFalse(self.sub.search_count([('external_lead_id', '=', '812006')]))
