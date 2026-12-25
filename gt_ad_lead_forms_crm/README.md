@@ -1,9 +1,16 @@
 # Ad Lead Forms to CRM
 
 Golok Technology · Odoo 20 Community · 20.0.1.0.0 · USD 79 · OPL-1
-Support and demos via patelyash.gokul@gmail.com.
+[Request a demo](mailto:patelyash.gokul@gmail.com?subject=Schedule%20Demo%20-%20Ad%20Lead%20Forms%20to%20CRM) · [Support](mailto:patelyash.gokul@gmail.com)
 
-Read-only Meta acquisition, local enquiry review and native CRM lead or opportunity creation.
+Route Meta Instant Form enquiries to native CRM, review potential matches and reconcile confirmed orders. The connector reads provider data. Live Facebook and Instagram retrieval and public webhook delivery still require validation on authorized test assets. Golok Technology is independent of Meta.
+
+## First installation
+
+1. Have your administrator install `phonenumbers` in the Odoo Python environment. Add the parent directory of this module to the server addons path and restart all workers. Update the Apps list, clear the Apps filter and install **Ad Lead Forms to CRM**. Odoo installs CRM and the Sales CRM bridge as dependencies.
+2. Assign Integration Administrator and appropriate native Sales access to the setup operator. Assign only the required operational roles to colleagues. Start with an authorized test Page and synthetic answers. Purchasing the module grants no provider permissions.
+3. Follow **Meta authorization and version policy**, then **Operating instructions** below. Confirm that one test delivery creates one inbox entry and that a replay leaves that count unchanged. Review the CRM team and field values before enabling more forms.
+4. For daily work open Submissions, then Duplicate Review. Compare the requirement with the suggested CRM match. Link a repeat request, create a separate deal for a different purchase or defer if uncertain. From CRM use **Ad Enquiries** for the accessible submissions or **Ad Lead History** for primary and assisted attribution.
 
 ## Setup
 
@@ -11,7 +18,7 @@ Install gt_ad_lead_forms_crm in a Community database with CRM and Sales availabl
 
 ## Verified source
 
-Local checkout C:/PycharmProjects/odoo20/odoo-20.0 at 296f75f32e96875088f17b95bc6ae31032cef3b1 reports Odoo Server 20.0. Paths below are relative to that checkout.
+Tested against Odoo Server 20.0 Community revision 296f75f32e96875088f17b95bc6ae31032cef3b1. Paths below are relative to the Odoo source.
 
 * addons/crm/models/crm_lead.py defines crm.lead, company_id, team_id, user_id and the writable contact fields below. addons/sales_team/models/crm_team.py defines crm.team.company_id. odoo/addons/base/models/res_company.py and res_users.py define res.company and res.users.company_ids and has_group.
 * addons/crm/views/crm_menu_views.xml and crm_lead_views.xml provide crm.crm_menu_root and crm.crm_lead_view_form. The extension inserts a notebook page and uses native list, form and search views. No privileged drill-down.
@@ -76,7 +83,7 @@ This extension polls Page-owned Facebook and Instagram Instant Forms. It does no
 
 Use a dedicated Meta app and test Page. Arrange Page and ad account advertising access for the token issuer. Check ads_management, pages_read_engagement, pages_show_list, leads_retrieval and pages_manage_ads against the [retrieval guide](https://developers.facebook.com/docs/marketing-api/guides/lead-ads/retrieving/v2.8/). Assign the person and CRM in Leads Access Manager if access is customized. For external customer assets complete applicable App Review, advanced access, business verification and data handling requirements in the app dashboard before production. These requirements depend on app mode and use case. Do not request webhook permissions for polling alone.
 
-The only enabled Graph version is v26.0. The [Meta changelog](https://developers.facebook.com/docs/graph-api/changelog/v27.0) identifies v27.0 as latest but lists v26.0 with an undetermined end date. Its table gives expiry dates of 2027-01-21, 2027-05-20, 2027-10-08, 2028-02-18 and 2028-07-29 for v21 through v25 respectively. Recheck version availability including Marketing API changes before deployment. Existing settings are not automatically switched. Explicitly set v26.0 on legacy Pages and test. Other versions cannot make requests.
+The connector allows only Graph v26.0. Check the [Meta version table](https://developers.facebook.com/docs/graph-api/changelog/) and Marketing API changes before deployment. Explicitly set v26.0 on legacy Pages and test. Other versions cannot make requests.
 
 The read-only contract uses /me?fields=id,name with a Page token, /PAGE/leadgen_forms and /FORM with id,name,status,page_id,questions, /FORM/leads and /LEAD with id,created_time,form_id,field_data. Optional fields are platform, is_organic and the id and name of each ad, adset and campaign. See [Page forms](https://developers.facebook.com/docs/graph-api/reference/page/leadgen_forms), [form SDK](https://github.com/facebook/facebook-python-business-sdk/blob/main/facebook_business/adobjects/leadgenform.py) and [lead SDK](https://github.com/facebook/facebook-python-business-sdk/blob/main/facebook_business/adobjects/lead.py). The [creation guide](https://developers.facebook.com/docs/marketing-api/guides/lead-ads/create/v2.8/) also shows a Page-prefixed question path. This client requests questions as form fields. The SDK and examples do not prove availability for a specific token or version. The version-specific question shape, nested fields, error codes, cursors, retention, app approvals and both platform responses need live confirmation.
 
@@ -158,3 +165,32 @@ An explicit organic flag is required for Organic. An ad ID without a paid flag i
 For example, a January enquiry with a February confirmation contributes to January cohort value and February order activity. The conversion day is the UTC date of the native order date set on confirmation. Edits to that date or historical rates can change results. The company currency is the reporting unit. Foreign orders use Odoo's company/root and shared rate selection, which prefers a rate before the date in this build. A future fallback or absent foreign rate leaves the order in the count and out of the incomplete value. Open Missing rates, review the original order amounts and configure the applicable historical rates. Each conversion is rounded in company currency before summing. There is no cross-company total.
 
 Native merges preserve the earliest assigned primary when eligible. Keep mixed origins and attributed deals with confirmed sales separate where the existing merge safeguard intervenes. A confirmed order reassigned to another opportunity is held out of attributed sales. A Sales Manager with financial reporting and enquiry access should compare the original order and current primary. Only after verifying the link, choose **Approve ad attribution** on the order. The approval is recorded in chatter. If uncertain, leave it excluded.
+
+## Troubleshooting and support
+
+Use the Page status, submission status and synchronization log first. For every issue below, contact Golok Technology if the problem persists after the listed checks. Send the module version, UTC time, sanitized error code, correlation reference and steps to reproduce with synthetic values. Never email tokens, App Secrets, callback query strings, raw payloads or customer records.
+
+| Symptom | Likely cause and safe next action |
+|---|---|
+| Token expired or revoked | The Page grant changed. A server administrator must replace the environment value, restart every worker and run Test Connection. |
+| Page unavailable or forms missing | Verify the exact Page ID and ownership. Ask the Page administrator to confirm Page tasks, app mode, permissions and at least one accessible Instant Form, then discover again. |
+| Page works but leads fail | The Page grant can differ from lead access. Have the Meta administrator check leads_retrieval, Leads Access Manager and app review for this Page. |
+| Invalid mapping or removed custom field | Refresh questions, compare exact keys and validate active destinations. An administrator must restore a reviewed compatible extension or remap to an allowed field. |
+| Required answer missing | Inspect the authorized submission and preview. Confirm the source question is required. Correct the mapping if appropriate, revalidate and retry. Never invent an answer. |
+| Routing failure | Verify the active company, team membership, pipeline type and salesperson CRM rights. Ask the sales administrator to correct them before retrying. |
+| HTTPS or verification failure | Check the certificate chain, exact host, callback path and token on every worker. A server administrator must route the host to one database and redact proxy logs. |
+| Signature rejected | Check that the proxy preserves the body bytes and one signature header. Verify the correct App Secret in the deployment and repeat verification. Keep signature checks enabled. |
+| No notifications | Ask the Page administrator to confirm leadgen subscription for the right App and Page. Test with a fresh authorized test lead and reconcile by polling. |
+| Event received, CRM pending | Check Webhook Events and Submissions separately. Verify the form is discovered and enabled, scheduled jobs run and mappings are valid. Review matches manually. |
+| Rate limit or retries exhausted | Respect the displayed cooldown. Check provider quota and connectivity. Correct the cause before an authorized budget reset. Reconcile missed leads within the available history. |
+| Unknown advertisement | Confirm ad permissions and provider metadata. Organic or limited responses can lack IDs. Leave the source unknown without reliable evidence. |
+| Missing rates or hidden amounts | Ask Finance to check valid historical rates for the company and order date. Check financial reporting membership and native Sales record access. |
+| Erased answers, CRM contact still present | The integration preserves native business records. The privacy administrator must handle CRM, contacts, chatter, files, backups and provider requests separately. |
+
+## Upgrade, removal and scope
+
+Test upgrades in an isolated copy first. Pause scheduled work and webhook forwarding, update the module, then compare company settings, mappings, watermarks, pending reviews, suppression records and confirmed totals before resuming. Protect database and filestore backups under your own recovery policy.
+
+Uninstall removes integration tables, history, review flags, jobs and replay markers. Native CRM, contacts and sales orders remain. Before removal, disable Page delivery and polling, revoke unneeded credentials and arrange an authorized source-side exclusion process for erased submissions. Reinstallation starts empty. Keep acquisition disabled until previously erased IDs are excluded from every replay source. If that cannot be ensured, do not reconnect. The module supplies no automatic suppression restore.
+
+This product covers Meta Instant Forms only. Advertising spend, ROI, payment tracking, other ad networks and automated business duplicate decisions are outside its scope. Provider delivery times and historical availability vary. Publish your own deletion instructions and verify the [Meta deletion process](https://developers.facebook.com/docs/development/create-an-app/app-dashboard/data-deletion-callback/) for the app. The lead notification endpoint does not handle provider deletion or deauthorization requests.
